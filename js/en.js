@@ -1,5 +1,18 @@
 // Arabic text -> English text. Every t('...') in the code needs a line here.
 export const EN = {
+  "لمبات الضو": "Light bulbs",
+  "الضو الواطي": "Low beam",
+  "الضو العالي": "High beam",
+  "ضو الضباب": "Fog light",
+  "الضو الصغير": "Parking light",
+  "الغمّاز": "Turn signal",
+  "عم نفتّش عاللمبات…": "Looking for the bulbs\u2026",
+  "ما لقينا كود أكيد.": "We found no sure code.",
+  "ما منحزر. الكود مكتوب عاللمبة القديمة.": "We do not guess. The code is written on the old bulb.",
+  "زينون": "Xenon",
+  "لمبة عادية": "Normal bulb",
+  "أو": "or",
+  "الكود من الإنترنت وممكن يغلط، وممكن يختلف بين السيارة الأميركية والأوروبية. تأكد من المكتوب عاللمبة القديمة قبل ما تشتري.": "The code is from the internet and can be wrong, and American and European cars can differ. Check what is written on the old bulb before you buy.",
   "الأولى هي الأقرب لطلبك.": "The first one is the closest to what you asked.",
   "عم نفتّش عالصور…": "Looking for pictures…",
   "أشكال الكبسة": "Shapes of the clip",

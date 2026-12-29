@@ -5,7 +5,7 @@ import { Obd, parse, readCodes, codeName } from '../js/obd.js';
 import { SimCar } from '../js/sim.js';
 import { openSerial } from '../js/serial.js';
 import { cleanCode, explain, search, tableForTests } from '../js/codes.js';
-import { around, checked } from '../js/find.js';
+import { around, bulbs, checked } from '../js/find.js';
 import { wav } from '../js/voice.js';
 import { ranked } from '../js/gemini.js';
 import worker from '../server/worker.js';
@@ -98,6 +98,11 @@ is('search', [search('مكيف').length > 3, search('catalytic')[0].code, search
   is('silence', await fails(async () => wav(new Float32Array(16000))), 'silent');
 }
 is('pictures: closest first, one of each shape', ranked([{ i: 0, shows: 'set', fits: 'car', shape: 'mix' }, { i: 1, shows: 'one', fits: 'make', shape: 'black pin' }, { i: 2, shows: 'one', fits: 'car', shape: 'White cone' }, { i: 3, shows: 'one', fits: 'car', shape: 'white cone' }, { i: 4, shows: 'other', fits: 'car', shape: 'door' }, { i: 5, shows: 'one', fits: 'no', shape: 'x' }, { i: 9, shows: 'one', fits: 'car', shape: 'y' }], 6), [2, 1, 0]);
+{
+  const pages = [{ url: 'https://a.example', text: 'Low beam: H7 or D2S. High: H1, fog 9006 (H71)' }, { url: 'https://b.example', text: 'low h7, high H7, fog HB4' }, { url: 'https://c.example', text: 'low H7 high H7 2003' }];
+  const got = bulbs([{ page: 0, place: 'low', code: 'H7' }, { page: 0, place: 'low', code: 'D2S' }, { page: 1, place: 'low', code: 'H7' }, { page: 0, place: 'high', code: 'H1' }, { page: 1, place: 'high', code: 'H7' }, { page: 2, place: 'high', code: 'H7' }, { page: 0, place: 'fog', code: '9006' }, { page: 1, place: 'fog', code: 'HB4' }, { page: 0, place: 'side', code: 'W5W' }, { page: 2, place: 'turn', code: '2003' }, { page: 9, place: 'turn', code: 'H7' }], pages);
+  is('bulbs: only written codes, two only for a real difference', Object.fromEntries(Object.entries(got).map(([k, v]) => [k, v.map((x) => x.code)])), { low: ['H7', 'D2S'], high: ['H7'], fog: ['HB4'] });
+}
 // The server that keeps the keys (server/worker.js), with a pretend internet behind it.
 {
   const real = globalThis.fetch, sent = []; let answer = () => Response.json({ fine: 1 });

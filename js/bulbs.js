@@ -1,0 +1,21 @@
+// Addresses of shop pictures of the common bulbs, looked at one by one. The first that opens is shown, so no search is needed.
+export const BULBS = {
+  H1: ["https://images.roverparts.com/1000/78105-01.jpg"],
+  H3: ["https://m.media-amazon.com/images/I/61ngOx+AqpL.jpg", "https://m.media-amazon.com/images/I/71yDHEQzHDL.jpg"],
+  H4: ["https://rtp.imgix.net/products/204611/199404/h4-halogen-headlight-bulbs-aut571.h4__73650.1778340679.jpg?auto=compress,format&w=1280", "https://m.media-amazon.com/images/I/71SirLkM3PL.jpg"],
+  H7: ["https://i5.walmartimages.com/seo/HELLA-12V-55W-Halogen-Standard-Bulb-H7_961e184e-33fc-4c37-aecb-d7ed47c58e86.0563671e5b69646fd379bcff1779c5dd.jpeg", "https://cdn.shopify.com/s/files/1/0345/0689/files/h7_a.jpg?v=1696626029"],
+  H8: ["https://m.media-amazon.com/images/I/51sSmQE1BoL.jpg", "https://m.media-amazon.com/images/I/51lUQY+sG6L._AC_UF1000,1000_QL80_.jpg"],
+  H9: ["https://www.bulbamerica.com/cdn/shop/products/h9x_001_1024x1024.jpg?v=1649527918", "https://m.media-amazon.com/images/I/612xncC2lzL.jpg"],
+  H11: ["https://www.collegehillshonda.com/mm5/graphics/00000001/3/33165-saa-0034.jpg", "https://m.media-amazon.com/images/I/51uVuRO+oNL.jpg"],
+  H13: ["https://gorecon.com/cdn/shop/products/264H10SY_1O_2000x2000_WH-2-1.jpg?v=1651176002", "https://i.ebayimg.com/images/g/BJkAAOSwNSlgb7BP/s-l1200.jpg"],
+  H15: ["https://m.media-amazon.com/images/I/71yD0+RbWeL.jpg"],
+  HB3: ["https://m.media-amazon.com/images/I/61I23n1MLvL._AC_UF894,1000_QL80_.jpg", "https://m.media-amazon.com/images/I/61W227ob+CL.jpg"],
+  HB4: ["https://www.bulbamerica.com/cdn/shop/products/9006-hb4_01_5c41de13-08ce-4a74-aadc-7d66f54ccc74.jpg?v=1620963660", "https://i.ebayimg.com/images/g/xyQAAOSw26VjfOPE/s-l400.jpg"],
+  HIR2: ["https://m.media-amazon.com/images/I/71+VsLJgkLL._AC_UF350,350_QL80_.jpg", "https://cdn11.bigcommerce.com/s-zopp2o4v8f/images/stencil/500x500/products/97225/872730/1218707144216547328__28533.1787055723.jpg?c=2"],
+  D1S: ["https://m.media-amazon.com/images/I/71qaWYaPI0L._AC_UF894,1000_QL80_.jpg"],
+  D2S: ["https://m.media-amazon.com/images/I/61zdblAlUML.jpg", "https://i.ebayimg.com/images/g/SvUAAOSw4cdiyTuL/s-l400.jpg"],
+  D3S: ["https://i.ebayimg.com/images/g/z7gAAOSwTIZiyTwC/s-l1200.jpg"],
+  W5W: ["https://www.bulbamerica.com/cdn/shop/products/324566_2825.jpg?v=1649591423", "https://i.ebayimg.com/images/g/xiYAAOSwcpthaN5B/s-l1200.jpg"],
+  P21W: ["https://www.bulbamerica.com/cdn/shop/products/7506-osr_1.jpg?v=1621027488", "https://m.media-amazon.com/images/I/61OSYRpzHbL._AC_UF894,1000_QL80_.jpg"],
+  PY21W: ["https://i.ebayimg.com/images/g/Xl8AAOSwgAdiAuX-/s-l1200.jpg", "https://cdn11.bigcommerce.com/s-5e84f/images/stencil/1280x1280/products/112305/1050342/1224530008882544640__08300.1789979011.jpg?c=2"],
+};

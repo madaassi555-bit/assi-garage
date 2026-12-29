@@ -246,5 +246,17 @@ def cabin():
     save('filter', 240, 140, defs, b)
 
 
-for draw in (clips, cabin, scanner, compressor, gas, batteries, led, oil, wiper, radiator, cooling):
+def lamps():
+    defs = DARK + grad('steel', (0, '#f4f8fb'), (.5, '#a9bac8'), (1, '#6d8192')) + grad('glass', (0, '#ffffff'), (1, '#bfe3fb')) + grad('beam', (0, '#fff3b0'), (1, '#fff3b000'), x2=1, y2=0)
+    edge = f'stroke="{INK}" stroke-width="3" stroke-linejoin="round"'
+    b = path('M128 58L236 14V126L128 82z', 'url(#beam)')
+    for y in (54, 74):
+        b += rect(8, y, 26, 9, 2, 'url(#steel)', edge)
+    b += rect(28, 42, 34, 56, 6, 'url(#dark)', edge) + rect(60, 32, 12, 76, 4, 'url(#steel)', edge) + rect(72, 48, 18, 44, 3, 'url(#steel)', edge)
+    b += path('M90 54h48q14 0 14 16t-14 16H90z', 'url(#glass)', edge) + path('M136 54q16 0 16 16t-16 16z', '#2b3747', edge)
+    b += line('M92 62h12m-12 16h12', '#6d8192', 3) + line('M104 62v5l4 6 4-6 4 6 4-6 4 6v5h-20', '#f0a020', 3)
+    save('lamps', 240, 140, defs, b)
+
+
+for draw in (clips, lamps, cabin, scanner, compressor, gas, batteries, led, oil, wiper, radiator, cooling):
     draw()

@@ -5,12 +5,12 @@ import { connectScreen } from './connect.js';
 import { checkScreen, resultScreen } from './check.js';
 import { sensorsScreen } from './live.js';
 import { codeScreen, searchScreen } from './code.js';
-import { clipsScreen, filterScreen } from './parts.js';
+import { clipsScreen, filterScreen, lampsScreen } from './parts.js';
 import { shopScreen } from './shop.js';
 
 addScreens({ home: homeScreen, connect: connectScreen, check: checkScreen, result: resultScreen,
   sensors: sensorsScreen, search: searchScreen, code: codeScreen, shop: shopScreen,
-  clips: clipsScreen, filter: filterScreen });
+  clips: clipsScreen, filter: filterScreen, lamps: lampsScreen });
 for (const old of ['assi.key', 'assi.find']) localStorage.removeItem(old); // keys typed in versions before 1.10
 app?.btClose(); // the page was reloaded (language button): start without an old connection
 go('home');

@@ -1,13 +1,14 @@
-// "Clips": say or type the car and the place, get 4 real pictures of different shapes. "A/C filter": say or type the car, get its size in cm and 2 pictures.
+// "Clips": say or type the car and the place, get 4 real pictures of different shapes. "A/C filter": say or type the car, get its size in cm and 2 pictures. "Bulbs": say or type the car, get the code, name and picture of every front bulb.
 import { t } from './lang.js';
 import { understand } from './gemini.js';
-import { filterSizes, pictures, site } from './find.js';
+import { bulbPictures, filterSizes, frontBulbs, otherCode, pictures, site, xenon } from './find.js';
 import { record } from './voice.js';
 import { esc, icon, top } from './ui.js';
 
 const KINDS = {
   clips: { title: 'كبسات', photo: 'clips', example: 'مثلاً: كبسات باب مرسيدس C250 2003', what: 'plastic or metal trim clips (fasteners) that hold a piece of the car' },
   filter: { title: 'فلتر المكيف', photo: 'filter', example: 'مثلاً: مرسيدس C250 2003', what: 'the cabin air filter of the air conditioning (so the part is always the cabin air filter)' },
+  lamps: { title: 'لمبات الضو', photo: 'lamps', example: 'مثلاً: مرسيدس C250 2003', what: 'the bulbs of the front lights (so the part is always the headlight bulbs)' },
 };
 const WRONG = {
   offline: 'ما في إنترنت. هالقسم بدو إنترنت.',
@@ -15,6 +16,8 @@ const WRONG = {
   mic: 'ما قدرنا نفتح المايك. اسمحلو من إعدادات التلفون وجرّب.', silent: 'ما سمعنا شي. قرّب التلفون واحكي.',
 };
 const red = (e) => `<div class="alert red"><b>${t(WRONG[e.code] ?? WRONG.busy)}</b>${e.status ? `<small><bdi>${e.status}</bdi></small>` : ''}</div>`;
+
+const LIGHTS = { low: 'الضو الواطي', high: 'الضو العالي', fog: 'ضو الضباب', side: 'الضو الصغير', turn: 'الغمّاز' };
 
 const partScreen = (id) => (el, args) => {
   const kind = KINDS[id];
@@ -88,6 +91,7 @@ const partScreen = (id) => (el, args) => {
         try { const show = await work(); if (!signal.aborted) show(); } catch (e) { if (!signal.aborted) wrong(e, place); }
       };
       if (id === 'clips') { await part_of(box, 'عم نفتّش عالصور…', async () => { const list = await pictures(car, part, signal, [`${car} ${part}`, `${car.split(' ')[0]} plastic trim clip retainer`]); return () => photos(box, list, 4); }); return; }
+      if (id === 'lamps') { await part_of(box, 'عم نفتّش عاللمبات…', async () => { const found = await frontBulbs(car, signal); return () => lamps(box, found, signal); }); return; }
       box.innerHTML = '<div></div><div></div>';
       const [one, two] = box.children;
       await part_of(one, 'عم نفتّش عالقياس…', async () => { const sizes = await filterSizes(car, signal); return () => size(one, sizes); });
@@ -117,6 +121,31 @@ const partScreen = (id) => (el, args) => {
     }
   }
 
+  // One card for each light. The codes come first, the pictures follow.
+  function lamps(box, found, signal) {
+    const lights = Object.keys(LIGHTS).filter((x) => found[x]);
+    if (!lights.length) { box.innerHTML = `<div class="alert amber"><b>${t('ما لقينا كود أكيد.')}</b><p>${t('ما منحزر. الكود مكتوب عاللمبة القديمة.')}</p></div>`; return; }
+    const sites = [...new Set(lights.flatMap((x) => found[x].flatMap((b) => b.sites)))];
+    box.innerHTML = `${lights.map((x) => `<section class="panel lamp"><h2>${t(LIGHTS[x])}</h2>${found[x].map((b) => `<div><span class="photo" data-code="${esc(b.code)}"><i class="spin"></i></span><span><b><bdi>${esc(b.code)}</bdi></b>
+        <small>${t(xenon(b.code) ? 'زينون' : 'لمبة عادية')}${otherCode(b.code) ? ` · <bdi>${otherCode(b.code)}</bdi>` : ''}</small></span></div>`).join(`<p class="amber">${t('أو')}</p>`)}</section>`).join('')}
+      <p class="note">${t('من:')} <bdi>${sites.slice(0, 4).map(esc).join(' · ')}</bdi></p>
+      <p class="note">${t('الكود من الإنترنت وممكن يغلط، وممكن يختلف بين السيارة الأميركية والأوروبية. تأكد من المكتوب عاللمبة القديمة قبل ما تشتري.')}</p>`;
+    for (const code of new Set(lights.flatMap((x) => found[x].map((b) => b.code)))) {
+      const places = [...box.querySelectorAll('.photo')].filter((x) => x.dataset.code === code);
+      const none = (place) => place.remove(); // the code is the answer, a missing picture is no error
+      bulbPictures(code, signal).then((list) => {
+        for (const place of places) {
+          const left = [...list], img = new Image();
+          img.alt = code;
+          img.referrerPolicy = 'no-referrer';
+          img.onload = () => place.replaceChildren(img);
+          img.onerror = () => { if (left.length) img.src = left.shift(); else none(place); };
+          img.onerror();
+        }
+      }, () => places.forEach(none));
+    }
+  }
+
   function size(box, [best, ...others]) {
     const text = (g) => `<bdi dir="ltr">${g.mm.map((n) => Number((n / 10).toFixed(2))).join(' × ')}</bdi> ${t('سم')}`;
     box.innerHTML = best ? `<section class="panel size"><small>${t('قياس الفلتر')}</small><b>${text(best)}</b>${best.numbers.slice(0, 2).map((n) => `<p><bdi>${esc(n)}</bdi></p>`).join('')}
@@ -131,3 +160,4 @@ const partScreen = (id) => (el, args) => {
 };
 export const clipsScreen = partScreen('clips');
 export const filterScreen = partScreen('filter');
+export const lampsScreen = partScreen('lamps');

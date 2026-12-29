@@ -134,7 +134,7 @@ dialog::backdrop { background: rgb(0 0 0 / .7); }
 #answer, #result, #told, [data-screen=key] form { display: grid; gap: 12px; }
 #answer:empty, #result:empty, #told:empty { display: none; }
 .thinking { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px; font-size: 20px; }
-.thinking i { width: 26px; height: 26px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--ice); animation: turn .9s linear infinite; }
+.thinking i, .spin { width: 26px; height: 26px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--ice); animation: turn .9s linear infinite; }
 @keyframes turn { to { transform: rotate(1turn); } }
 .size > b { font-size: 32px; font-variant-numeric: tabular-nums; }
 .size small { color: var(--soft); font-size: 15px; } .size a { color: var(--ice); }
@@ -147,4 +147,10 @@ dialog::backdrop { background: rgb(0 0 0 / .7); }
 .photos-found .large { grid-column: 1 / -1; order: -1; } .photos-found .large img { height: auto; min-height: 260px; max-height: 70vh; }
 #result > div:not(.photos-found, .alert) { display: grid; gap: 12px; } #result > div:empty { display: none; }
 .alert small { opacity: .7; }
-@media (prefers-reduced-motion: reduce) { .mic.on .icon, .thinking i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mic.on .icon, .thinking i, .spin { animation: none; } }
+.lamp h2 { font-size: 18px; color: var(--ice); }
+.lamp div { display: flex; align-items: center; gap: 16px; }
+.lamp .photo { flex: none; width: 112px; height: 96px; border-radius: 12px; background: #fff; overflow: hidden; display: grid; place-items: center; }
+.lamp .photo { position: relative; } .lamp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.lamp b { display: block; font-size: 36px; line-height: 1.2; } .lamp small { color: var(--soft); font-size: 16px; }
+.section.wide img { height: 84px; width: auto; }

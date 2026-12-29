@@ -146,6 +146,17 @@ step('filter answer', lambda: page.run('''const real = fetch;
   await new Promise(r => setTimeout(r, 4000)); globalThis.fetch = real; return [document.querySelector('#answer').innerText, document.querySelectorAll('.photos-found img').length];'''), lambda v: '20 × 10 × 3' in v[0] and 'W203' in v[0] and v[1] == 2)
 shot('12-filter')
 page.run("appBack();")
+step('bulbs answer', lambda: page.run('''const real = fetch;
+  const say = (x) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(x) }] } }] }));
+  globalThis.fetch = async (u, o) => { const b = o?.body ?? '';
+    if (u.includes('/image')) return real('/icons/icon-192.png');
+    if (u.includes('/search')) return new Response(JSON.stringify({ data: b.includes('images') ? { images: [1, 2, 3, 4, 5].map(n => ({ title: 'clip ' + n, imageUrl: 'https://madaassi555-bit.github.io/assi-garage/icons/icon-192.png?' + n, url: 'https://example.com/a' })) } : { web: [{ url: 'https://example.com/b', description: 'W203 low beam H7 halogen, D2S xenon' }] } }));
+    if (b.includes('PY21W')) return say({ bulbs: [{ page: 0, place: 'low', code: 'H7' }, { page: 0, place: 'low', code: 'D2S' }] });
+    return say(b.includes('fir-tree') ? { pictures: [4, 0, 1, 2, 3].map(i => ({ i, shows: 'one', fits: 'car', shape: 'shape ' + i })) } : b.includes('sizes') ? { sizes: [{ page: 0, a: 200, b: 100, c: 30, number: 'TEST 1' }] } : { understood: true, car: 'Mercedes C240 2003', body: 'W203', part_ar: 'كبسة', part_en: 'door clip', missing: 'none' }); };
+  document.querySelector('[data-id=lamps]').click(); document.querySelector('input').value = 'x'; document.querySelector('#go').click();
+  await new Promise(r => setTimeout(r, 4000)); globalThis.fetch = real; return [document.querySelector('#answer').innerText, document.querySelectorAll('.lamp img').length];'''), lambda v: 'H7' in v[0] and 'D2S' in v[0] and v[1] == 2)
+shot('14-bulbs')
+page.run("appBack();")
 step('shop', lambda: click('#shop', 'تعبئة غاز'))
 shot('8-shop')
 page.run("appBack();")
