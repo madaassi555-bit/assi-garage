@@ -17,7 +17,7 @@ Repository `madaassi555-bit/assi-garage` · APK `AssiGarage.apk` · Android id `
 - `js/home.js` SECTIONS: buttons of the home screen. A new section = one entry there + a screen file + a line in `js/app.js` + the file in `sw.js` FILES.
 - `js/ui.js` moving between screens, `js/car.js` the connection, `js/connect.js` choosing the adapter, `js/obd.js` ELM327 reader, `js/sim.js` pretend car.
 - `js/check.js` faults, `js/live.js` sensor names and the reading loop, `js/codes.js` meanings (Arabic and English side by side), `js/shop.js` services from the sign.
-- `js/parts.js` sections "كبسات" (one picture inside the app) and "فلتر المكيف" (size only, no picture) and the key screen, `js/gemini.js` questions to Gemini (free, hears speech), `js/find.js` internet search with Firecrawl, `js/voice.js` microphone to WAV. The user does not want Google to open.
+- `js/parts.js` sections "كبسات" (4 pictures of different shapes, inside the app) and "فلتر المكيف" (size in cm and 2 pictures) and the key screen, `js/gemini.js` questions to Gemini (free, hears speech), `js/find.js` internet search with Firecrawl, `js/voice.js` microphone to WAV. The user does not want Google to open.
 - `tools/make_pictures.py` draws the pictures (`img/*.svg`). The user found photos cut from the sign ugly: never use those again.
 - `tools/make_art.py` makes logo and icons from the sign photo, which stays only on the computer. The sign writes "السييارات" by mistake, the app writes "السيارات".
 

@@ -1,4 +1,4 @@
-// "Clips": say or type the car and the place, get one real picture. "A/C filter": say or type the car, get only its size.
+// "Clips": say or type the car and the place, get 4 real pictures of different shapes. "A/C filter": say or type the car, get its size in cm and 2 pictures.
 import { t } from './lang.js';
 import { getKey, setKey, testKey, understand } from './gemini.js';
 import { filterSizes, getFindKey, pictures, setFindKey, site, testFindKey } from './find.js';
@@ -88,31 +88,45 @@ const partScreen = (id) => (el, args) => {
       say(`<section class="meaning panel"><small>${t('فهمنا عليك')}</small><h2><bdi>${esc(car)}</bdi></h2>${id === 'clips' ? `<p>${esc(r.part_ar)} · <bdi>${esc(part)}</bdi></p>` : ''}${hint ? `<p class="amber">${hint}</p>` : ''}</section>
         <div id="result"></div>`);
       const box = answer.querySelector('#result');
-      box.innerHTML = `<p class="thinking"><i></i>${t(id === 'clips' ? 'عم نفتّش عالصورة…' : 'عم نفتّش عالقياس…')}</p>`;
-      try {
-        if (id === 'clips') { const list = await pictures(car, part, signal); if (!signal.aborted) picture(box, list); }
-        else { const sizes = await filterSizes(car, signal); if (!signal.aborted) size(box, sizes); }
-      } catch (e) { if (!signal.aborted) wrong(e, box); }
+      const part_of = async (place, text, work) => { // each part has its own waiting line and its own error
+        place.innerHTML = `<p class="thinking"><i></i>${t(text)}</p>`;
+        try { const show = await work(); if (!signal.aborted) show(); } catch (e) { if (!signal.aborted) wrong(e, place); }
+      };
+      if (id === 'clips') { await part_of(box, 'عم نفتّش عالصور…', async () => { const list = await pictures(car, part, signal); return () => photos(box, list, 4); }); return; }
+      box.innerHTML = '<div></div><div></div>';
+      const [one, two] = box.children;
+      await part_of(one, 'عم نفتّش عالقياس…', async () => { const sizes = await filterSizes(car, signal); return () => size(one, sizes); });
+      if (!signal.aborted && !one.querySelector('[data-find]')) await part_of(two, 'عم نفتّش عالصور…', async () => { const list = await pictures(car, part, signal, 10); return () => photos(two, list, 2); });
     } catch (e) { if (!signal.aborted) wrong(e); }
   }
 
-  // One picture. A picture that does not open is skipped, and "another" shows the next one.
-  function picture(box, list) {
-    const [first, ...rest] = list;
-    if (!first) { box.innerHTML = `<div class="alert amber"><b>${t('ما لقينا صورة منيحة.')}</b><p>${t('جرّب قول محل الكبسة أوضح، متل: كبسات فرش الباب.')}</p></div>`; return; }
-    box.innerHTML = `<figure class="found-picture"><img alt="${esc(first.title)}" referrerpolicy="no-referrer"><figcaption><bdi>${esc(first.title)}</bdi><small>${t('من:')} <bdi>${esc(site(first.page))}</bdi></small></figcaption></figure>
-      <p class="note">${t('قارنها مع القديمة قبل ما تشتري.')}</p>${rest.length ? `<button class="link" id="other">${t('مش هيدي؟ شوف غيرها')}</button>` : ''}`;
-    const img = box.querySelector('img');
-    img.onerror = () => picture(box, rest);
-    img.src = first.image;
-    box.querySelector('#other')?.addEventListener('click', () => picture(box, rest));
+  // Up to `count` pictures. One that does not open is replaced by the next. A press makes it big.
+  function photos(box, list, count) {
+    const spare = list.slice(count);
+    box.innerHTML = `<h2 class="pill">${t(id === 'clips' ? 'أشكال الكبسة' : 'شكل الفلتر')}</h2><div class="photos-found"></div>
+      <p class="note">${t('قارنها مع القديمة قبل ما تشتري. اكبس عالصورة لتكبر.')}</p>`;
+    const grid = box.querySelector('.photos-found');
+    const none = () => { box.innerHTML = `<div class="alert amber"><b>${t('ما لقينا صور منيحة.')}</b>${id === 'clips' ? `<p>${t('جرّب قول محل الكبسة أوضح، متل: كبسات فرش الباب.')}</p>` : ''}</div>`; };
+    const fill = (button, x) => {
+      button.innerHTML = `<img alt="${esc(x.title)}" referrerpolicy="no-referrer"><span><bdi>${esc(x.title)}</bdi><small><bdi>${esc(site(x.page))}</bdi></small></span>`;
+      const img = button.querySelector('img');
+      img.onerror = () => { const next = spare.shift(); if (next) fill(button, next); else { button.remove(); if (!grid.children.length) none(); } };
+      img.src = x.image;
+    };
+    if (!list.length) { none(); return; }
+    for (const x of list.slice(0, count)) {
+      const button = document.createElement('button');
+      button.onclick = () => button.classList.toggle('large');
+      grid.append(button);
+      fill(button, x);
+    }
   }
 
   function size(box, [best, ...others]) {
-    const text = (g) => `${g.mm.join(' × ')} mm`;
-    box.innerHTML = best ? `<section class="panel size"><small>${t('قياس الفلتر')}</small><b><bdi>${text(best)}</bdi></b>${best.numbers.slice(0, 2).map((n) => `<p><bdi>${esc(n)}</bdi></p>`).join('')}
+    const text = (g) => `<bdi dir="ltr">${g.mm.map((n) => Number((n / 10).toFixed(2))).join(' × ')}</bdi> ${t('سم')}`;
+    box.innerHTML = best ? `<section class="panel size"><small>${t('قياس الفلتر')}</small><b>${text(best)}</b>${best.numbers.slice(0, 2).map((n) => `<p><bdi>${esc(n)}</bdi></p>`).join('')}
         <small>${t('من:')} <bdi>${best.sites.slice(0, 3).map(esc).join(' · ')}</bdi></small></section>
-      ${others.length ? `<div class="alert amber"><b>${t('في مواقع كاتبة قياس تاني:')}</b><p><bdi>${others.slice(0, 2).map(text).join('<br>')}</bdi></p></div>` : ''}
+      ${others.length ? `<div class="alert amber"><b>${t('في مواقع كاتبة قياس تاني:')}</b><p>${others.slice(0, 2).map(text).join('<br>')}</p></div>` : ''}
       <p class="note">${t('القياس من الإنترنت وممكن يغلط. قيس الفلتر القديم قبل ما تشتري.')}</p>`
       : `<div class="alert amber"><b>${t('ما لقينا قياس أكيد.')}</b><p>${t('ما منحزر. قيس الفلتر القديم.')}</p></div>`;
   }
@@ -155,6 +169,7 @@ export function keyScreen(el, args = {}) {
       if (/[^\x21-\x7e]/.test(key)) throw Object.assign(new Error(), { code: 'key' });
       await k.test(key);
       k.set(key);
+      navigator.storage?.persist?.(); // asks the browser not to clean it up
       if (alive) back();
     } catch (err) {
       if (!alive) return;

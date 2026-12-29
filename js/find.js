@@ -1,4 +1,4 @@
-// Searching the internet with Firecrawl: one picture of a part, or the size of a cabin filter.
+// Searching the internet with Firecrawl: pictures of a part, or the size of a cabin filter.
 // Works without a key from most phones (a small number a day). A free key (typed by the user, kept on the phone) gives more.
 import { choose, fail, json, sizesIn } from './gemini.js';
 const KEY = 'assi.find', BASE = 'https://api.firecrawl.dev/v2/';
@@ -17,10 +17,12 @@ async function search(body, signal) {
 }
 export const site = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
 
-// Pictures of the part, best first: [{ image, page, title }]
-export async function pictures(car, part, signal) {
-  const { images = [] } = await search({ query: `${car} ${part}`, sources: ['images'], limit: 20 }, signal);
-  const list = images.filter((x) => /^https:/.test(x.imageUrl ?? '') && !(x.imageWidth < 150)).map((x) => ({ image: x.imageUrl, page: x.url ?? '', title: x.title ?? '' }));
+// Pictures of the part, best first, each another shape: [{ image, page, title }]. Every 10 searched cost 2 of the 1000 free credits a month.
+export async function pictures(car, part, signal, limit = 20) {
+  const { images = [] } = await search({ query: `${car} ${part}`, sources: ['images'], limit }, signal);
+  const seen = new Set();
+  const fresh = (x) => !seen.has(x.imageUrl) && seen.add(x.imageUrl);
+  const list = images.filter((x) => /^https:/.test(x.imageUrl ?? '') && !(x.imageWidth < 150) && fresh(x)).map((x) => ({ image: x.imageUrl, page: x.url ?? '', title: x.title ?? '' }));
   return list.length ? (await choose(car, part, list, signal)).map((i) => list[i]) : [];
 }
 
