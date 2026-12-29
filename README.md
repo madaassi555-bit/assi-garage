@@ -8,16 +8,12 @@
 
 ## [⬇️ نزّل تطبيق الأندرويد / Download the Android app](https://github.com/madaassi555-bit/assi-garage/releases/latest/download/AssiGarage.apk)
 
-## [🌐 افتح الموقع للآيفون / Open the iPhone website](https://madaassi555-bit.github.io/assi-garage/)
+## [🌐 افتح الموقع، آيفون أو أندرويد / Open the website, iPhone or Android](https://madaassi555-bit.github.io/assi-garage/)
 
 </div>
 
-| | Android | iPhone |
-|---|:---:|:---:|
-| فحص السيارة ومسح الأعطال / Check the car and clear faults | ✅ | ❌ |
-| قراءات مباشرة / Live readings | ✅ | ❌ |
-| شرح أكواد الأعطال / Fault code meanings | ✅ | ✅ |
-| خدمات المحل / Shop services | ✅ | ✅ |
+التطبيق والموقع نفس الشي. بس الآيفون ما بيقدر يشبك عالـ OBD، فبيحط الكود بإيدو.
+The app and the website are the same. Only an iPhone cannot connect to the OBD, so there you type the code.
 
 **Android:** أندرويد 10 أو أجدد، مع قطعة OBD بلوتوث (ELM327). / Android 10 or newer, with a Bluetooth OBD adapter (ELM327).
 

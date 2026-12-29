@@ -52,7 +52,10 @@ button:active, a.big:active { filter: brightness(.88); }
 .section.half img { width: 84%; align-self: center; padding-bottom: 6px; }
 .section.dark { background: var(--panel); color: var(--text); box-shadow: inset 0 0 0 2px var(--ice); }
 .section.dark .code { align-self: center; margin: auto; font-size: 38px; color: var(--ice); }
-.ask { font-size: 24px; }
+.ask { font-size: 26px; text-align: center; margin-top: 12px; }
+.phones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.phones .big { min-height: 120px; font-size: 26px; }
+.link { background: none; min-height: 48px; color: var(--soft); text-decoration: underline; font-size: 16px; }
 .shop { background: none; padding: 12px 0 0; text-align: start; display: grid; gap: 12px; }
 .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
 .strip span { display: flex; flex-direction: column; gap: 4px; }

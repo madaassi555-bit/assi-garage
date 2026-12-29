@@ -1,4 +1,4 @@
-"""Makes the logo, icons and pictures from the photo of the shop sign (not in the repository).
+"""Makes the logo and icons from the photo of the shop sign (not in the repository).
 The photo is stretched sideways, so everything is made taller by STRETCH. Run from the app's folder."""
 import cv2, numpy as np
 from contourpy import contour_generator
@@ -101,24 +101,3 @@ open('android/app/src/main/res/drawable/logo.xml', 'w').write(
     + ''.join(f'\n    <path android:fillColor="{c}" android:fillType="evenOdd" android:pathData="{d}" />' for c, d in paths)
     + flakes + '\n</vector>\n')
 print('android paths', [len(d) for _, d in paths])
-
-# Pictures of the shop's work.
-sign[174:204, 814:840] = BACK[::-1]  # letters next to the wiper
-def photo(name, x0, y0, x1, y1, up=4):
-    c = sign[y0:y1, x0:x1]
-    c = cv2.resize(c, None, fx=up, fy=up * STRETCH, interpolation=cv2.INTER_LANCZOS4)
-    c = cv2.bilateralFilter(c, 7, 22, 5)
-    c = cv2.addWeighted(c, 1.5, cv2.GaussianBlur(c, (0, 0), 3), -.5, 0)
-    cv2.imwrite(f'img/{name}.jpg', c, [cv2.IMWRITE_JPEG_QUALITY, 86])
-
-
-photo('cooling', 8, 10, 314, 118, 3)
-photo('compressor', 12, 141, 130, 204)
-photo('gas', 136, 141, 190, 204)
-photo('batteries', 330, 143, 424, 212)
-photo('led', 428, 148, 493, 203)
-photo('oil', 616, 143, 681, 205)
-photo('wiper', 690, 141, 836, 195)
-photo('gauges', 924, 149, 1020, 201)
-photo('radiator', 1039, 149, 1132, 202)
-photo('scanner', 1149, 149, 1243, 201)

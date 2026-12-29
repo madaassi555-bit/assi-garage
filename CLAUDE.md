@@ -3,9 +3,11 @@
 App for a family garage (A/C, car electrics, maintenance, accessories, since 1955). The owner's child asks for the changes and is not a programmer:
 simple words, no technical terms, do all the work yourself, one step at a time when only they can do something. Write in the language they use.
 
-## Two versions, one code
+## Same app everywhere, one code
 - **Android app** (does everything): check a car through a Bluetooth ELM327 adapter ("HH OBD Advanced", classic Bluetooth), clear faults, live values, code dictionary, shop page.
-- **Website for iPhone** (a worker): code dictionary and shop page only. iPhones do not let websites use Bluetooth. Buttons that need a car must not appear there.
+- **Website** (GitHub Pages, Android and iPhone): exactly the same screens as the app. The user wants all versions identical.
+  Only when a car is needed it asks "iPhone or Android?" (`js/connect.js`, remembered). iPhone: type the code instead, because iPhones do not let websites use Bluetooth.
+  Android: connects from the browser when it can (`js/serial.js`, Web Serial), and offers the app.
 - The user removed customers, repair notes and reports. Do not add them back unless asked. New sections are planned.
 
 ## Names
@@ -15,7 +17,8 @@ Repository `madaassi555-bit/assi-garage` · APK `AssiGarage.apk` · Android id `
 - `js/home.js` SECTIONS: buttons of the home screen. A new section = one entry there + a screen file + a line in `js/app.js` + the file in `sw.js` FILES.
 - `js/ui.js` moving between screens, `js/car.js` the connection, `js/connect.js` choosing the adapter, `js/obd.js` ELM327 reader, `js/sim.js` pretend car.
 - `js/check.js` faults, `js/live.js` live values, `js/codes.js` meanings (Arabic and English side by side), `js/shop.js` services from the sign.
-- `tools/make_art.py` makes logo, icons and pictures from the sign photo, which stays only on the computer. The sign writes "السييارات" by mistake, the app writes "السيارات".
+- `tools/make_pictures.py` draws the pictures (`img/*.svg`). The user found photos cut from the sign ugly: never use those again.
+- `tools/make_art.py` makes logo and icons from the sign photo, which stays only on the computer. The sign writes "السييارات" by mistake, the app writes "السيارات".
 
 ## Rules
 - Every visible text goes through `t('...')` with its English in `js/en.js`. Arabic is Lebanese, words a mechanic uses.
@@ -26,5 +29,5 @@ Repository `madaassi555-bit/assi-garage` · APK `AssiGarage.apk` · Android id `
 - `globalThis.appBack` closes the open screen for the phone's back button.
 
 ## Testing
-- `python -m http.server 8123`, then `/test/` (reader and dictionary, must say ALL OK) and `/?sim` (whole app with the pretend car).
+- `python -m http.server 8123`, then `/test/` (reader and dictionary, must say ALL OK) and `/` > Check > Android > try without a car (whole app with the pretend car).
 - A push to `main` builds, tests on a virtual phone (`android/test/phone.py`), and publishes the APK. A branch `android-something` builds without publishing. Results: branch `test-results`.

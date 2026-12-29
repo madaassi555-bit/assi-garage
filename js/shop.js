@@ -11,9 +11,9 @@ export const SERVICES = [
 const VALUES = ['خبرة', 'أمانة', 'ضمان', 'جودة عالية', 'أسعار مناسبة', 'خدمة سريعة'];
 
 export function shopScreen(el) {
-  el.innerHTML = `${top(t('خدمات المحل'))}<img class="cool" src="img/cooling.jpg" alt="">
+  el.innerHTML = `${top(t('خدمات المحل'))}<img class="cool" src="img/cooling.svg" alt="">
     ${SERVICES.map((s) => `<section class="service"><h2 class="pill">${t(s.name)}${icon(s.icon)}</h2>
-      <div class="photos">${s.photos.map((p) => `<img src="img/${p}.jpg" alt="">`).join('')}</div>
+      <div class="photos">${s.photos.map((p) => `<img src="img/${p}.svg" alt="">`).join('')}</div>
       <ul>${s.items.map((i) => `<li>${t(i)}</li>`).join('')}</ul></section>`).join('')}
     <ul class="promise">${VALUES.map((v) => `<li>${t(v)}</li>`).join('')}</ul>
     <p class="since">${t('خدمتكم شرف لنا')}<br><b>${t('تأسست سنة 1955')}</b></p>`;

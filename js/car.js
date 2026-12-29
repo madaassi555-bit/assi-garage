@@ -1,12 +1,13 @@
 // The one connection to a car, shared by all screens.
 import { app, onBluetooth } from './native.js';
 import { Obd, ObdError } from './obd.js';
+import { openSerial } from './serial.js';
 import { SimCar } from './sim.js';
 import { t } from './lang.js';
 
 const LAST = 'assi.adapter';
 export const car = { obd: null, demo: false };
-export const canConnect = !!app || new URLSearchParams(location.search).has('sim');
+let attempt = 0; // grows with every disconnect, so a connection that opens too late is dropped
 export const lastAdapter = () => localStorage.getItem(LAST);
 
 let onState = () => {};           // Bluetooth was allowed or switched on
@@ -20,6 +21,7 @@ onBluetooth((kind, value) => {
 });
 
 export function disconnect() {
+  attempt++;
   const { obd } = car;
   car.obd = null;
   setDemo(false);
@@ -43,6 +45,18 @@ export async function connect(address, progress) {
   if (!ok) throw new ObdError('bluetooth');
   await begin(new Obd({ send: (s) => app.btSend(s), close: () => app.btClose() }), progress);
   localStorage.setItem(LAST, address);
+}
+
+// The same from the website, in browsers that can.
+export async function connectWeb(progress) {
+  disconnect();
+  const mine = attempt;
+  progress(1);
+  let obd = null;
+  const link = await openSerial((s) => obd?.feed(s), () => { if (obd && car.obd === obd) disconnect(); });
+  if (mine !== attempt) { link.close(); throw new ObdError('closed'); }
+  obd = new Obd(link);
+  await begin(obd, progress);
 }
 
 export async function connectDemo(progress, options) {

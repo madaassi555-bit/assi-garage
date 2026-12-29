@@ -3,6 +3,7 @@
 // Runs the real OBD reader against pretend cars. Open /test/ on a local server; not part of the app.
 import { Obd, parse, readCodes, codeName } from '../js/obd.js';
 import { SimCar } from '../js/sim.js';
+import { openSerial } from '../js/serial.js';
 import { cleanCode, explain, search, tableForTests } from '../js/codes.js';
 const lines = []; let bad = 0;
 const is = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; lines.push(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : ` got ${JSON.stringify(got)} want ${JSON.stringify(want)}`}`); };
@@ -45,6 +46,31 @@ c.sim.delay = 1; is('works after a timeout', (await c.obd.value('05')) > 80, tru
 
 c = await open({}); c.sim.delay = 1e6; const slow = c.obd.ask.bind(c.obd); c.obd.ask = (q) => slow(q, 20);
 is('unplugged without notice', await fails(async () => { for (let i = 0; i < 5; i++) await c.obd.value('05'); }), 'closed');
+
+// The website's own Bluetooth, with a pretend browser port in front of the pretend car.
+const fake = (sim, { hang = false } = {}) => {
+  const p = { closed: 0, open: () => (hang ? new Promise(() => {}) : Promise.resolve()), close: async () => { p.closed++; } };
+  p.readable = new ReadableStream({ start: (c) => { p.lose = () => c.error(new Error('gone')); sim.feed = (s) => c.enqueue(new TextEncoder().encode(s)); } });
+  p.writable = new WritableStream({ write: (b) => sim.send(new TextDecoder().decode(b)) });
+  return p;
+};
+const serial = (requestPort) => Object.defineProperty(navigator, 'serial', { configurable: true, value: { requestPort } });
+{
+  const port = fake(new SimCar({ delay: 1 })); let obd, lost = 0;
+  serial(async () => port);
+  const link = await openSerial((s) => obd.feed(s), () => { lost++; obd.close(); });
+  obd = new Obd(link); await obd.start();
+  is('website bluetooth check', (await obd.check()).stored, ['P0301', 'P0171']);
+  port.lose(); await new Promise((r) => setTimeout(r, 50));
+  is('website bluetooth unplugged', [lost, port.closed, await fails(() => obd.value('05'))], [1, 1, 'closed']);
+  const two = fake(new SimCar({ delay: 1 })); serial(async () => two); let told = 0;
+  (await openSerial(() => {}, () => told++)).close(); await new Promise((r) => setTimeout(r, 50));
+  is('website bluetooth closed by us', [told, two.closed], [0, 1]);
+  serial(async () => { throw new DOMException('none', 'NotFoundError'); });
+  is('website nothing chosen', await fails(() => openSerial(() => {}, () => {})), 'cancel');
+  serial(async () => fake(new SimCar(), { hang: true }));
+  is('website adapter not reached', await fails(() => openSerial(() => {}, () => {}, 50)), 'bluetooth');
+}
 
 const { TABLE, CAUSES } = tableForTests;
 is('causes exist', [...TABLE].filter(([, v]) => v.causes.some((k) => !CAUSES[k])).map(([k]) => k), []);

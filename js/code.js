@@ -8,7 +8,7 @@ const COMMON = ['P0300', 'P0171', 'P0420', 'P0128', 'P0562', 'P0532'];
 let last = ''; // stays when coming back from a code
 const item = (c) => `<button class="fault" data-code="${c.code}"><bdi class="code">${c.code}</bdi><span><b>${name(c)}</b></span>${icon('next')}</button>`;
 
-// Search field with its list. Used by the search screen and by the website's home.
+// Search field with its list. Used by the search screen and by iPhones (connect.js).
 export function searchBox(el) {
   el.innerHTML = `<label class="search">${icon('search')}<input type="search" placeholder="${t('مثلاً P0301 أو مكيف')}" aria-label="${t('كود أو كلمة')}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></label><div class="found"></div>`;
   const input = el.querySelector('input'), list = el.querySelector('.found');

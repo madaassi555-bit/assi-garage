@@ -1,5 +1,13 @@
 // Arabic text -> English text. Every t('...') in the code needs a line here.
 export const EN = {
+  "شو نوع تلفونك؟": "Which phone do you have?",
+  "آيفون": "iPhone",
+  "أندرويد": "Android",
+  "غيّر نوع التلفون": "Change phone type",
+  "الآيفون ما بيقدر يشبك عالـ OBD. حط الكود هون لتعرف شو العطل.": "An iPhone cannot connect to the OBD. Type the code here to see what the fault is.",
+  "المتصفح على هالتلفون ما بيقدر يشبك عالقطعة. نزّل التطبيق، هو ذاتو وبيشبك.": "The browser on this phone cannot connect to the adapter. Get the app: it is the same, and it connects.",
+  "اختار القطعة": "Choose the adapter",
+  "إذا ما مشي الحال من الموقع، استعمل التطبيق.": "If it does not work from the website, use the app.",
   "تجربة: أرقام مش حقيقية. اكبس هون للخروج": "Practice: not real numbers. Press here to leave",
   "فحص السيارة": "Car check",
   "لمبة المحرك…": "Engine light…",
