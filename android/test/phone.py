@@ -1,0 +1,140 @@
+"""Opens the app on a connected (virtual) phone and checks it like a user would.
+Talks to the page through the web view's debugging port, so only the test copy works.
+Results: android/test/out/report.json and pictures, pushed to the branch test-results."""
+import json, os, subprocess, sys, time, urllib.request
+import websocket
+
+APP = 'app.assi.garage.test'
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out')
+os.makedirs(OUT, exist_ok=True)
+report = {}
+
+
+def adb(*args, check=True):
+    return subprocess.run(['adb', *args], check=check, capture_output=True, text=True, timeout=180).stdout.strip()
+
+
+def shot(name):
+    with open(f'{OUT}/{name}.png', 'wb') as f:
+        f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
+
+
+class Page:
+    """The page inside the app. errors collects every JavaScript error, also the early ones."""
+    def __init__(self):
+        self.n, self.errors, last = 0, [], None
+        for _ in range(60):
+            pid = adb('shell', 'pidof', APP, check=False)
+            if pid:
+                adb('forward', 'tcp:9222', f'localabstract:webview_devtools_remote_{pid.split()[0]}', check=False)
+                try:
+                    tabs = json.load(urllib.request.urlopen('http://127.0.0.1:9222/json', timeout=5))
+                    page = [t for t in tabs if 'appassets' in t['url']][0]
+                    self.ws = websocket.create_connection(page['webSocketDebuggerUrl'], timeout=120, suppress_origin=True)
+                    self.call('Runtime.enable')
+                    return
+                except Exception as err:
+                    last = err
+            time.sleep(2)
+        raise SystemExit(f'the app did not open: {last}')
+
+    def call(self, method, **params):
+        self.n += 1
+        self.ws.send(json.dumps({'id': self.n, 'method': method, 'params': params}))
+        while True:
+            m = json.loads(self.ws.recv())
+            if m.get('method') == 'Runtime.exceptionThrown':
+                d = m['params']['exceptionDetails']
+                self.errors.append(d.get('exception', {}).get('description', d.get('text')))
+            if m.get('id') == self.n:
+                return m['result']
+
+    def run(self, code):
+        r = self.call('Runtime.evaluate', expression=f'(async()=>{{{code}}})()', awaitPromise=True, returnByValue=True, userGesture=True)
+        if 'exceptionDetails' in r:
+            raise RuntimeError(r['exceptionDetails'].get('exception', {}).get('description', str(r)))
+        return r['result'].get('value')
+
+
+def step(name, work, ok=lambda v: True):
+    try:
+        value = work()
+        good = bool(ok(value))
+    except Exception as err:
+        value, good = str(err)[:600], False
+    report[name] = {'ok': good, 'value': value}
+    with open(f'{OUT}/report.json', 'w') as f:
+        json.dump(report, f, indent=1, ensure_ascii=False)
+    print(('ok   ' if good else 'FAIL ') + name, value, flush=True)
+
+
+def start():
+    adb('shell', 'am', 'start', '-W', '-n', f'{APP}/app.shell.MainActivity')
+    page = Page()
+    time.sleep(4)
+    return page
+
+
+adb('uninstall', APP, check=False)
+adb('install', '-r', 'android/app/build/outputs/apk/debug/app-debug.apk')
+page = start()
+
+# General checks, keep them.
+step('opens', lambda: page.run("return document.body.innerText"), lambda v: len(v) > 5)
+shot('1-arabic')
+step('app bridge', lambda: page.run("return [typeof NativeApp, NativeApp.btState(), NativeApp.btDevices()]"), lambda v: v[0] == 'object' and v[1] in ('none', 'denied', 'off', 'ready') and v[2].startswith('['))
+
+
+# Checks for this app. Change them together with the app: press every important button here.
+def click(what, until, seconds=40):
+    """Presses something and waits until the text appears."""
+    return page.run(f"""document.querySelector({json.dumps(what)}).click();
+      for (let i = 0; i < {seconds * 5}; i++) {{ await new Promise(r => setTimeout(r, 200)); if (document.body.innerText.includes({json.dumps(until)})) return document.body.innerText; }}
+      throw new Error('never saw it: ' + document.body.innerText);""")
+
+
+step('connect screen', lambda: click('[data-id=check]', 'شبك السيارة'), lambda v: 'OBD' in v)
+shot('2-connect')
+step('unknown adapter fails politely', lambda: page.run("""const { connect } = await import('/js/car.js');
+  try { await connect('00:11:22:33:44:55', () => {}); return 'connected'; } catch (e) { return e.code; }"""), lambda v: v == 'bluetooth')
+step('check finds the faults', lambda: click('#demo-go', 'P0301'), lambda v: 'P0171' in v and 'P0442' in v)
+shot('3-result')
+step('meaning of a fault', lambda: click('.fault', 'بوجيه'), lambda v: 'وقت صار العطل' in v)
+shot('4-code')
+adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+time.sleep(3)
+step('back returns to the result', lambda: page.run("return !!document.querySelector('.verdict.red')"), lambda v: v is True)
+step('clear asks first', lambda: click('#clear', 'تمسح الأعطال؟'))
+step('clear works', lambda: click('dialog button', 'ما في أعطال'))
+shot('5-clean')
+step('back to home', lambda: click('.back', 'افحص السيارة'))
+step('live values', lambda: click('[data-id=live]', 'RPM'))
+time.sleep(4)
+step('live numbers', lambda: page.run("return [...document.querySelectorAll('.dial b')].map(b => b.innerText)"), lambda v: len(v) == 3 and all(float(x) > 0 for x in v))
+shot('6-live')
+step('all sensors', lambda: click('#more', 'km/h'))
+shot('7-sensors')
+page.run("appBack(); appBack();")
+step('search', lambda: page.run("""document.querySelector('[data-id=search]').click();
+  const i = document.querySelector('input'); i.value = 'P0420'; i.dispatchEvent(new Event('input')); return document.querySelector('.found').innerText;"""), lambda v: 'P0420' in v)
+page.run("appBack();")
+step('shop', lambda: click('#shop', 'تعبئة غاز'))
+shot('8-shop')
+page.run("appBack();")
+page.run("setTimeout(() => document.getElementById('lang').click(), 50)")
+time.sleep(5)
+step('english', lambda: page.run("return [document.documentElement.dir, document.body.innerText]"), lambda v: v[0] == 'ltr' and 'Check the car' in v[1])
+shot('9-english')
+
+# General again: closing the app must not lose anything, and there may be no errors at all.
+errors = page.errors
+adb('shell', 'am', 'force-stop', APP)
+page = start()
+step('kept after closing', lambda: page.run("return document.documentElement.dir"), lambda v: v == 'ltr')
+shot('10-reopened')
+step('no errors', lambda: errors + page.errors, lambda v: v == [])
+adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+time.sleep(2)
+step('back button', lambda: adb('shell', 'pidof', APP, check=False), lambda v: v != '')
+
+sys.exit(0 if all(v['ok'] for v in report.values()) else 1)

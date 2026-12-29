@@ -1,0 +1,16 @@
+import { app } from './native.js';
+import { addScreens, go } from './ui.js';
+import { homeScreen } from './home.js';
+import { connectScreen } from './connect.js';
+import { checkScreen, resultScreen } from './check.js';
+import { liveScreen, sensorsScreen } from './live.js';
+import { codeScreen, searchScreen } from './code.js';
+import { shopScreen } from './shop.js';
+
+addScreens({ home: homeScreen, connect: connectScreen, check: checkScreen, result: resultScreen, live: liveScreen,
+  sensors: sensorsScreen, search: searchScreen, code: codeScreen, shop: shopScreen });
+app?.btClose(); // the page was reloaded (language button): start without an old connection
+go('home');
+
+// Offline copy for the website only. The Android app already has every file inside.
+if (!app) navigator.serviceWorker?.register('sw.js').catch(() => {});

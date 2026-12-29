@@ -1,0 +1,9 @@
+private/
+.claude/
+android/build/
+android/app/build/
+android/.gradle/
+android/test/out/
+__pycache__/
+app-recipe.md
+IMG-*.jpg

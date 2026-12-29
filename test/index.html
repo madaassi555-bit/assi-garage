@@ -1,0 +1,59 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Tests</title><pre id="out">running</pre>
+<script type="module">
+// Runs the real OBD reader against pretend cars. Open /test/ on a local server; not part of the app.
+import { Obd, parse, readCodes, codeName } from '../js/obd.js';
+import { SimCar } from '../js/sim.js';
+import { cleanCode, explain, search, tableForTests } from '../js/codes.js';
+const lines = []; let bad = 0;
+const is = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; lines.push(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : ` got ${JSON.stringify(got)} want ${JSON.stringify(want)}`}`); };
+const open = async (options) => { const sim = new SimCar({ delay: 1, ...options }); const obd = new Obd(sim); sim.feed = (s) => obd.feed(s); await obd.start(); return { sim, obd }; };
+const fails = async (work) => { try { await work(); return 'no error'; } catch (e) { return e.code; } };
+
+is('code names', [codeName(0x03, 0x01), codeName(0x44, 0x20), codeName(0x9A, 0xBC), codeName(0xC1, 0x00)], ['P0301', 'C0420', 'B1ABC', 'U0100']);
+// Answers written by hand from the ELM327 data sheet format, not made by SimCar.
+is('can, two computers mixed', readCodes(parse('7E8100A430401330101\r7E9 04 43 01 07 00\r7E82101160420AAAAAA\r\r', '6'), 3, '6'), ['P0700', 'P0133', 'P0101', 'P0116', 'P0420']);
+is('can, piece missing', parse('7E8100A430401330101\r7E8220116042000AAAA', '6'), []);
+is('old car', readCodes(parse('BUS INIT: OK\r48 6B 10 43 01 33 00 00 00 00 3A', '3'), 3, '3'), ['P0133']);
+is('29 bit', parse('18DAF1100641003FA81300', '7')[0].data, [0x41, 0, 0x3F, 0xA8, 0x13, 0]);
+
+for (const protocol of ['1', '3', '5', '6', '7', '8', '9']) {
+  const { sim, obd } = await open({ protocol, stored: ['P0301', 'P0171', 'C0035', 'U0100', 'P0420'], second: 'P0700' });
+  const r = await obd.check();
+  is(`${protocol} faults`, [r.sure, r.light, r.stored, r.pending], [true, true, ['P0301', 'P0171', 'C0035', 'U0100', 'P0420', 'P0700'], ['P0442']]);
+  is(`${protocol} saved values`, [r.frame?.code, r.frame?.values.length > 5], ['P0301', true]);
+  const heat = await obd.value('05'), rpm = await obd.value('0C'), volts = await obd.volts();
+  is(`${protocol} live`, [heat >= 88 && heat <= 94, rpm > 700 && rpm < 1700, volts > 13.9 && volts < 14.3, await obd.value('5C')], [true, true, true, null]);
+  sim.second = null;
+  is(`${protocol} clear`, [await obd.clear(), (await obd.check()).stored], [true, []]);
+  obd.close();
+}
+let c = await open({ protocol: '3', stored: [], pending: [], silentWhenClean: true });
+is('silent clean old car is sure', (await c.obd.check()).sure, true);
+c = await open({}); const real = c.sim.answer.bind(c.sim);
+c.sim.answer = (q) => (q === '03' ? '7F0311' : real(q));
+is('no answer about faults is not green', (await c.obd.check()).sure, false);
+c.sim.answer = (q) => (q === '03' || q === '0101' ? 'NO DATA' : real(q));
+is('silence is not green', (await c.obd.check()).sure, false);
+c = await open({ refuseClear: true });
+is('refused clear', await c.obd.clear(), false);
+is('ignition off', await fails(() => open({ ignition: false })), 'car');
+c = await open({}); c.sim.delay = 1e6; setTimeout(() => c.obd.close(), 50);
+is('unplugged while asking', await fails(() => c.obd.check()), 'closed');
+c = await open({}); c.sim.delay = 1e6;
+is('timeout', await fails(() => c.obd.ask('010C', 50)), 'timeout');
+c.sim.delay = 1; is('works after a timeout', (await c.obd.value('05')) > 80, true);
+
+c = await open({}); c.sim.delay = 1e6; const slow = c.obd.ask.bind(c.obd); c.obd.ask = (q) => slow(q, 20);
+is('unplugged without notice', await fails(async () => { for (let i = 0; i < 5; i++) await c.obd.value('05'); }), 'closed');
+
+const { TABLE, CAUSES } = tableForTests;
+is('causes exist', [...TABLE].filter(([, v]) => v.causes.some((k) => !CAUSES[k])).map(([k]) => k), []);
+is('code shapes', [...TABLE.keys()].filter((k) => cleanCode(k) !== k), []);
+is('unused causes', Object.keys(CAUSES).filter((k) => ![...TABLE.values()].some((v) => v.causes.includes(k))), []);
+is('cylinder codes', ['P0304', 'P0310', 'P0212', 'P0360', 'P0270'].map((k) => TABLE.get(k)?.name[1]), ['Misfire in cylinder 4', 'Misfire in cylinder 10', 'Injector circuit, cylinder 12', 'Ignition coil circuit, cylinder 10', 'Injector signal too low, cylinder 4']);
+is('typing', ['p 0301', '0420', '٠٣٠١', 'hello', 'P9999', 'u0100'].map(cleanCode), ['P0301', 'P0420', 'P0301', null, null, 'U0100']);
+is('company code', [explain('P1135').company, explain('P0999').known], [true, false]);
+is('search', [search('مكيف').length > 3, search('catalytic')[0].code, search('p030')[0].code], [true, 'P0420', 'P0300']);
+lines.push(`${TABLE.size} codes`, bad ? `${bad} FAILED` : 'ALL OK');
+document.getElementById('out').textContent = lines.join('\n');
+</script>

@@ -1,0 +1,30 @@
+# عاصي للمكيفات (Assi garage app)
+
+App for a family garage (A/C, car electrics, maintenance, accessories, since 1955). The owner's child asks for the changes and is not a programmer:
+simple words, no technical terms, do all the work yourself, one step at a time when only they can do something. Write in the language they use.
+
+## Two versions, one code
+- **Android app** (does everything): check a car through a Bluetooth ELM327 adapter ("HH OBD Advanced", classic Bluetooth), clear faults, live values, code dictionary, shop page.
+- **Website for iPhone** (a worker): code dictionary and shop page only. iPhones do not let websites use Bluetooth. Buttons that need a car must not appear there.
+- The user removed customers, repair notes and reports. Do not add them back unless asked. New sections are planned.
+
+## Names
+Repository `madaassi555-bit/assi-garage` · APK `AssiGarage.apk` · Android id `app.assi.garage` (can never change) · storage keys start with `assi.`
+
+## Where things are
+- `js/home.js` SECTIONS: buttons of the home screen. A new section = one entry there + a screen file + a line in `js/app.js` + the file in `sw.js` FILES.
+- `js/ui.js` moving between screens, `js/car.js` the connection, `js/connect.js` choosing the adapter, `js/obd.js` ELM327 reader, `js/sim.js` pretend car.
+- `js/check.js` faults, `js/live.js` live values, `js/codes.js` meanings (Arabic and English side by side), `js/shop.js` services from the sign.
+- `tools/make_art.py` makes logo, icons and pictures from the sign photo, which stays only on the computer. The sign writes "السييارات" by mistake, the app writes "السيارات".
+
+## Rules
+- Every visible text goes through `t('...')` with its English in `js/en.js`. Arabic is Lebanese, words a mechanic uses.
+- Never show "no faults" unless the car really said so (`sure` in `Obd.check`). Never leave an old live number on the screen. Pretend numbers always show the yellow bar.
+- Clearing faults always asks first. Codes of one car company are never guessed.
+- No outside libraries, fonts or pictures. The Android app has no internet permission.
+- Never replace or commit `private/android-key.txt`, never print it.
+- `globalThis.appBack` closes the open screen for the phone's back button.
+
+## Testing
+- `python -m http.server 8123`, then `/test/` (reader and dictionary, must say ALL OK) and `/?sim` (whole app with the pretend car).
+- A push to `main` builds, tests on a virtual phone (`android/test/phone.py`), and publishes the APK. A branch `android-something` builds without publishing. Results: branch `test-results`.
