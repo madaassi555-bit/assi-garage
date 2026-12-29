@@ -17,7 +17,7 @@ Repository `madaassi555-bit/assi-garage` · APK `AssiGarage.apk` · Android id `
 - `js/home.js` SECTIONS: buttons of the home screen. A new section = one entry there + a screen file + a line in `js/app.js` + the file in `sw.js` FILES.
 - `js/ui.js` moving between screens, `js/car.js` the connection, `js/connect.js` choosing the adapter, `js/obd.js` ELM327 reader, `js/sim.js` pretend car.
 - `js/check.js` faults, `js/live.js` sensor names and the reading loop, `js/codes.js` meanings (Arabic and English side by side), `js/shop.js` services from the sign.
-- `js/parts.js` sections "كبسات" (4 pictures of different shapes, inside the app) and "فلتر المكيف" (size in cm and 2 pictures) and the key screen, `js/gemini.js` questions to Gemini (free, hears speech), `js/find.js` internet search with Firecrawl, `js/voice.js` microphone to WAV. The user does not want Google to open.
+- `js/parts.js` sections "كبسات" (4 pictures of different shapes, inside the app) and "فلتر المكيف" (size in cm and 2 pictures), `js/gemini.js` questions to Gemini (free, hears speech, looks at pictures), `js/find.js` internet search with Firecrawl, `js/voice.js` microphone to WAV. The user does not want Google to open.
 - `tools/make_pictures.py` draws the pictures (`img/*.svg`). The user found photos cut from the sign ugly: never use those again.
 - `tools/make_art.py` makes logo and icons from the sign photo, which stays only on the computer. The sign writes "السييارات" by mistake, the app writes "السيارات".
 
@@ -26,8 +26,8 @@ Repository `madaassi555-bit/assi-garage` · APK `AssiGarage.apk` · Android id `
 - Every visible text goes through `t('...')` with its English in `js/en.js`. Arabic is Lebanese, words a mechanic uses.
 - Never show "no faults" unless the car really said so (`sure` in `Obd.check`). Never leave an old live number on the screen. Pretend numbers always show the yellow bar.
 - Clearing faults always asks first. Codes of one car company are never guessed.
-- No outside libraries, fonts or pictures. The Android app may reach only Gemini, Firecrawl and https pictures (`MainActivity`), and the microphone only after a press.
-- The Gemini key is typed by the user on each phone (`assi.key`), and the optional Firecrawl key too (`assi.find`). Never put a key in the code, it is public.
+- No outside libraries, fonts or pictures. The Android app may reach only our server and https pictures (`MainActivity`), and the microphone only after a press.
+- Nobody types a key on a phone. `server/worker.js` runs on the user's free Cloudflare account (https://assi-garage.madaassi555.workers.dev) and holds both keys as secrets (`GEMINI_KEY`, `FIRECRAWL_KEY`). It is not published by GitHub: after changing it, the user pastes it in Cloudflare (Edit code > Deploy). Never put a key in the code, it is public.
 - A filter size is shown only when all its numbers are really written in the page found (`checked` in `find.js`). Never guess a size.
 - Never replace or commit `private/android-key.txt`, never print it.
 - `globalThis.appBack` closes the open screen for the phone's back button.

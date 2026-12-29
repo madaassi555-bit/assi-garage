@@ -41,7 +41,7 @@ import org.json.JSONObject;
 /** Shows the packed website full screen and lends it a Bluetooth connection to the OBD adapter. */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net"; // reserved by Google for packed files
-    private static final String GEMINI = "generativelanguage.googleapis.com", FIRECRAWL = "api.firecrawl.dev"; // what the page may ask
+    private static final String SERVER = "assi-garage.madaassi555.workers.dev"; // our own server, the only one the page may ask
     private static final int ASK_BLUETOOTH = 1, TURN_ON = 2, ASK_MICROPHONE = 3;
     private static final UUID SERIAL = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB"); // Bluetooth serial port
 
@@ -110,7 +110,7 @@ public class MainActivity extends Activity {
         @Override public void onPermissionRequestCanceled(PermissionRequest request) { if (request == microphone) microphone = null; }
     }
 
-    /** Serves the packed files. Everything else is refused, except the two services and pictures. */
+    /** Serves the packed files. Everything else is refused, except our server and pictures. */
     private class PackedFiles extends WebViewClient {
         private final Map<String, String> types = new HashMap<>();
 
@@ -133,7 +133,7 @@ public class MainActivity extends Activity {
             if ("blob".equals(scheme) || "data".equals(scheme)) return null;
             if ("https".equals(scheme) && !HOST.equals(url.getHost())) {
                 String accept = request.getRequestHeaders().get("Accept"); // pictures of parts come from any shop's site
-                if (GEMINI.equals(url.getHost()) || FIRECRAWL.equals(url.getHost()) || (accept != null && accept.startsWith("image/"))) return null;
+                if (SERVER.equals(url.getHost()) || (accept != null && accept.startsWith("image/"))) return null;
             }
             Map<String, String> headers = new HashMap<>();
             headers.put("Cache-Control", "no-cache");

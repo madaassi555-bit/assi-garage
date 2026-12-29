@@ -7,6 +7,8 @@ import { openSerial } from '../js/serial.js';
 import { cleanCode, explain, search, tableForTests } from '../js/codes.js';
 import { around, checked } from '../js/find.js';
 import { wav } from '../js/voice.js';
+import { ranked } from '../js/gemini.js';
+import worker from '../server/worker.js';
 const lines = []; let bad = 0;
 const is = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; lines.push(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : ` got ${JSON.stringify(got)} want ${JSON.stringify(want)}`}`); };
 const open = async (options) => { const sim = new SimCar({ delay: 1, ...options }); const obd = new Obd(sim); sim.feed = (s) => obd.feed(s); await obd.start(); return { sim, obd }; };
@@ -94,6 +96,27 @@ is('search', [search('مكيف').length > 3, search('catalytic')[0].code, search
   const heard = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(bytes.buffer);
   is('sound file', [heard.duration, Math.abs(heard.getChannelData(0)[8000] - tone[8000]) < .01], [1, true]);
   is('silence', await fails(async () => wav(new Float32Array(16000))), 'silent');
+}
+is('pictures: closest first, one of each shape', ranked([{ i: 0, shows: 'set', fits: 'car', shape: 'mix' }, { i: 1, shows: 'one', fits: 'make', shape: 'black pin' }, { i: 2, shows: 'one', fits: 'car', shape: 'White cone' }, { i: 3, shows: 'one', fits: 'car', shape: 'white cone' }, { i: 4, shows: 'other', fits: 'car', shape: 'door' }, { i: 5, shows: 'one', fits: 'no', shape: 'x' }, { i: 9, shows: 'one', fits: 'car', shape: 'y' }], 6), [2, 1, 0]);
+// The server that keeps the keys (server/worker.js), with a pretend internet behind it.
+{
+  const real = globalThis.fetch, sent = []; let answer = () => Response.json({ fine: 1 });
+  globalThis.fetch = async (to, o = {}) => { sent.push({ to: String(to), ...o }); return answer(); };
+  // A browser does not let a page set Origin itself, so the request is a plain object here.
+  const ask = (path, { method = 'POST', body = '{}', origin = 'https://madaassi555-bit.github.io' } = {}) => worker.fetch({ url: `https://s.example${path}`, method, headers: { get: () => origin }, text: async () => body }, { GEMINI_KEY: 'G', FIRECRAWL_KEY: 'F' });
+  is('server strangers', [(await ask('/gemini', { origin: 'https://bad.example' })).status, (await ask('/gemini', { origin: null })).status, sent.length], [403, 403, 0]);
+  is('server gemini', [(await (await ask('/gemini', { body: '{"a":1}' })).json()).fine, sent[0].to.includes('gemini-3.5-flash-lite:generateContent'), sent[0].headers['x-goog-api-key'], sent[0].body], [1, true, 'G', '{"a":1}']);
+  await ask('/search', { body: '{"query":"x","sources":["images"],"limit":999,"scrapeOptions":{"formats":["bad"]}}' });
+  is('server search', [JSON.parse(sent[1].body), sent[1].headers.Authorization], [{ query: 'x', sources: ['images'], limit: 20 }, 'Bearer F']);
+  is('server bad questions', [(await ask('/search', { body: 'x' })).status, (await ask('/other')).status, (await ask('/gemini', { body: 'x'.repeat(6000001) })).status, sent.length], [400, 404, 413, 2]);
+  answer = () => new Response('key G is wrong', { status: 429 });
+  const no = await ask('/gemini'); is('server refusal hides the key', [no.status, await no.text()], [429, '{"error":"refused"}']);
+  const image = async (u) => (await ask(`/image?url=${encodeURIComponent(u)}`, { method: 'GET' })).status;
+  answer = () => new Response('x', { headers: { 'Content-Type': 'text/html' } });
+  is('server only pictures', [await image('https://a.example/x'), await image('http://a.example/x'), await image('https://127.0.0.1/x'), await image('https://localhost/x'), await image('no')], [404, 400, 400, 400, 400]);
+  answer = () => new Response('x', { headers: { 'Content-Type': 'image/jpeg' } });
+  is('server picture', await image('https://a.example/x.jpg'), 200);
+  globalThis.fetch = real;
 }
 lines.push(`${TABLE.size} codes`, bad ? `${bad} FAILED` : 'ALL OK');
 document.getElementById('out').textContent = lines.join('\n');

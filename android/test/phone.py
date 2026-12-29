@@ -120,30 +120,30 @@ step('search', lambda: page.run("""document.querySelector('[data-id=search]').cl
 page.run("appBack();")
 step('clips section', lambda: click('[data-id=clips]', 'اكبس واحكي'))
 shot('11-clips')
-step('typing without a key', lambda: page.run('''document.querySelector('input').value = 'x'; document.querySelector('#go').click(); await new Promise(r => setTimeout(r, 500)); const seen = document.body.innerText; appBack(); return seen;'''), lambda v: 'Create API key' in v)
-step('wrong key is refused by Google', lambda: page.run("const { testKey } = await import('/js/gemini.js'); try { await testKey('wrong'); return 'accepted'; } catch (e) { return e.code; }"), lambda v: v == 'key')
-step('wrong search key is refused', lambda: page.run("const { testFindKey } = await import('/js/find.js'); try { await testFindKey('fc-wrong'); return 'accepted'; } catch (e) { return e.code; }"), lambda v: v == 'key')
+step('our server answers', lambda: page.run("const { SERVER } = await import('/js/gemini.js'); const r = await fetch(SERVER + '/other', { method: 'POST', body: '{}' }); return [r.status, await r.text()];"), lambda v: v[0] == 404 and 'not found' in v[1])
 step('outside pictures open', lambda: page.run("return await new Promise(ok => { const i = new Image(); i.onload = () => ok(i.naturalWidth); i.onerror = () => ok(0); i.src = 'https://madaassi555-bit.github.io/assi-garage/icons/icon-192.png'; })"), lambda v: v == 192)
 step('other addresses stay closed', lambda: page.run("try { return (await fetch('https://example.com/')).status; } catch (e) { return 'closed'; }"), lambda v: v in ('closed', 404))
 adb('shell', 'pm', 'grant', APP, 'android.permission.RECORD_AUDIO')
 step('microphone opens', lambda: page.run("const s = await navigator.mediaDevices.getUserMedia({ audio: true }); const n = s.getAudioTracks().length; s.getTracks().forEach(x => x.stop()); return n;"), lambda v: v == 1)
 page.run("appBack();")
-step('clip picture', lambda: page.run('''localStorage.setItem('assi.key', 'test'); const real = fetch;
+step('clip picture', lambda: page.run('''const real = fetch;
   const say = (x) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(x) }] } }] }));
-  globalThis.fetch = async (u, o) => { const b = o.body ?? '';
-    if (u.includes('firecrawl')) return new Response(JSON.stringify({ data: b.includes('images') ? { images: [1, 2, 3, 4, 5].map(n => ({ title: 'clip ' + n, imageUrl: 'https://madaassi555-bit.github.io/assi-garage/icons/icon-192.png?' + n, url: 'https://example.com/a' })) } : { web: [{ url: 'https://example.com/b', description: 'W203 cabin filter 200 x 100 x 30 mm' }] } }));
-    return say(b.includes('best') ? { best: [4, 0, 1, 2, 3] } : b.includes('sizes') ? { sizes: [{ page: 0, a: 200, b: 100, c: 30, number: 'TEST 1' }] } : { understood: true, car: 'Mercedes C240 2003', body: 'W203', part_ar: 'كبسة', part_en: 'door clip', missing: 'none' }); };
+  globalThis.fetch = async (u, o) => { const b = o?.body ?? '';
+    if (u.includes('/image')) return real('/icons/icon-192.png');
+    if (u.includes('/search')) return new Response(JSON.stringify({ data: b.includes('images') ? { images: [1, 2, 3, 4, 5].map(n => ({ title: 'clip ' + n, imageUrl: 'https://madaassi555-bit.github.io/assi-garage/icons/icon-192.png?' + n, url: 'https://example.com/a' })) } : { web: [{ url: 'https://example.com/b', description: 'W203 cabin filter 200 x 100 x 30 mm' }] } }));
+    return say(b.includes('fir-tree') ? { pictures: [4, 0, 1, 2, 3].map(i => ({ i, shows: 'one', fits: 'car', shape: 'shape ' + i })) } : b.includes('sizes') ? { sizes: [{ page: 0, a: 200, b: 100, c: 30, number: 'TEST 1' }] } : { understood: true, car: 'Mercedes C240 2003', body: 'W203', part_ar: 'كبسة', part_en: 'door clip', missing: 'none' }); };
   document.querySelector('[data-id=clips]').click(); document.querySelector('input').value = 'x'; document.querySelector('#go').click();
-  await new Promise(r => setTimeout(r, 4000)); globalThis.fetch = real; localStorage.removeItem('assi.key'); return [...document.querySelectorAll('.photos-found img')].map(i => i.naturalWidth);'''), lambda v: v == [192] * 4)
+  await new Promise(r => setTimeout(r, 4000)); globalThis.fetch = real; return [...document.querySelectorAll('.photos-found img')].map(i => i.naturalWidth);'''), lambda v: v == [192] * 4)
 shot('13-picture')
 page.run("appBack();")
-step('filter answer', lambda: page.run('''localStorage.setItem('assi.key', 'test'); const real = fetch;
+step('filter answer', lambda: page.run('''const real = fetch;
   const say = (x) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(x) }] } }] }));
-  globalThis.fetch = async (u, o) => { const b = o.body ?? '';
-    if (u.includes('firecrawl')) return new Response(JSON.stringify({ data: b.includes('images') ? { images: [1, 2, 3, 4, 5].map(n => ({ title: 'clip ' + n, imageUrl: 'https://madaassi555-bit.github.io/assi-garage/icons/icon-192.png?' + n, url: 'https://example.com/a' })) } : { web: [{ url: 'https://example.com/b', description: 'W203 cabin filter 200 x 100 x 30 mm' }] } }));
-    return say(b.includes('best') ? { best: [4, 0, 1, 2, 3] } : b.includes('sizes') ? { sizes: [{ page: 0, a: 200, b: 100, c: 30, number: 'TEST 1' }] } : { understood: true, car: 'Mercedes C240 2003', body: 'W203', part_ar: 'كبسة', part_en: 'door clip', missing: 'none' }); };
+  globalThis.fetch = async (u, o) => { const b = o?.body ?? '';
+    if (u.includes('/image')) return real('/icons/icon-192.png');
+    if (u.includes('/search')) return new Response(JSON.stringify({ data: b.includes('images') ? { images: [1, 2, 3, 4, 5].map(n => ({ title: 'clip ' + n, imageUrl: 'https://madaassi555-bit.github.io/assi-garage/icons/icon-192.png?' + n, url: 'https://example.com/a' })) } : { web: [{ url: 'https://example.com/b', description: 'W203 cabin filter 200 x 100 x 30 mm' }] } }));
+    return say(b.includes('fir-tree') ? { pictures: [4, 0, 1, 2, 3].map(i => ({ i, shows: 'one', fits: 'car', shape: 'shape ' + i })) } : b.includes('sizes') ? { sizes: [{ page: 0, a: 200, b: 100, c: 30, number: 'TEST 1' }] } : { understood: true, car: 'Mercedes C240 2003', body: 'W203', part_ar: 'كبسة', part_en: 'door clip', missing: 'none' }); };
   document.querySelector('[data-id=filter]').click(); document.querySelector('input').value = 'x'; document.querySelector('#go').click();
-  await new Promise(r => setTimeout(r, 4000)); globalThis.fetch = real; localStorage.removeItem('assi.key'); return [document.querySelector('#answer').innerText, document.querySelectorAll('.photos-found img').length];'''), lambda v: '20 × 10 × 3' in v[0] and 'W203' in v[0] and v[1] == 2)
+  await new Promise(r => setTimeout(r, 4000)); globalThis.fetch = real; return [document.querySelector('#answer').innerText, document.querySelectorAll('.photos-found img').length];'''), lambda v: '20 × 10 × 3' in v[0] and 'W203' in v[0] and v[1] == 2)
 shot('12-filter')
 page.run("appBack();")
 step('shop', lambda: click('#shop', 'تعبئة غاز'))
