@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only Bluetooth, to talk to the OBD adapter. No internet: nothing can leave the phone. -->
+<!-- Bluetooth talks to the OBD adapter. Internet and microphone are only for asking about clips and filters (MainActivity allows one address). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application android:label="عاصي للمكيفات" android:icon="@mipmap/icon" android:theme="@style/App"
         android:allowBackup="false" android:hardwareAccelerated="true" android:largeHeap="true">
         <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />

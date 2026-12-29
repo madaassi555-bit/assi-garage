@@ -210,5 +210,41 @@ def cooling():
     save('cooling', 400, 220, defs, b)
 
 
-for draw in (scanner, compressor, gas, batteries, led, oil, wiper, radiator, cooling):
+def clips():
+    defs = DARK + METAL + grad('blk', (0, '#5b6b7d'), (.45, '#2c3847'), (1, '#121a24'), x2=1, y2=0) + grad('wht', (0, '#ffffff'), (.6, '#dfe7ee'), (1, '#a9b8c5'), x2=1, y2=0)
+    edge = 'stroke="#0a111a" stroke-width="2" stroke-linejoin="round"'
+    # fir tree clip
+    b = path('M44 58h14v86l-7 12-7-12z', 'url(#blk)', edge)
+    for i in range(5):
+        y = 72 + i * 15
+        b += path(f'M44 {y}l-14-9v6l14 11zM58 {y}l14-9v6l-14 11z', 'url(#blk)', edge)
+    b += path('M14 50q37-34 74 0v6q-37 10-74 0z', 'url(#blk)', edge)
+    # push rivet with its pin
+    b += path('M108 72h48v9h-48z', 'url(#blk)', edge) + path('M117 81h30l-5 58h-8v-40h-4v40h-8z', 'url(#blk)', edge)
+    b += path('M126 34h12v38h-12z', 'url(#blk)', edge) + rect(116, 24, 32, 12, 5, 'url(#blk)', edge)
+    # white door panel clip
+    b += rect(176, 50, 56, 10, 5, 'url(#wht)', edge) + rect(196, 60, 16, 12, 1, 'url(#wht)', edge) + rect(184, 72, 40, 9, 4, 'url(#wht)', edge)
+    b += path('M195 81h18l11 24-14 40h-12l-14-40z', 'url(#wht)', edge) + path('M204 92l9 14-9 27-9-27z', '#0d1723')
+    save('clips', 240, 166, defs, b)
+
+
+def cabin():
+    defs = DARK + grad('fold', (0, '#ffffff'), (1, '#b9c9d6'), x2=1, y2=0) + grad('fold2', (0, '#8fa3b4'), (1, '#6d8192'), x2=1, y2=0) + grad('air', (0, '#d9f1ff'), (1, '#2f86cc'), x2=1, y2=0)
+    b = path('M30 58L206 58L232 92L232 126L56 126L30 92z', '#18212d') + path('M30 58h176l26 34H56z', '#2b3747')
+    n = 11
+    for i in range(n):
+        x = 39 + i * 15.2
+        b += path(f'M{x:.1f} 63h8l19 24h-8z', 'url(#fold)') + path(f'M{x+8:.1f} 63h7.2l19 24h-7.2z', 'url(#fold2)')
+    b += path('M56 92h176v34H56z', 'url(#dark)')
+    for i in range(n):
+        x = 63 + i * 15.2
+        b += path(f'M{x:.1f} 120l5.500-22 5.500 22z', 'url(#fold)')
+    b += path('M30 58l26 34v34L30 92z', '#101924')
+    for x in (84, 126, 168):
+        b += line(f'M{x} 12v28m-9-9l9 10 9-10', ICE, 6)
+    b += flake(206, 26, 13, INK, 3)
+    save('filter', 240, 140, defs, b)
+
+
+for draw in (clips, cabin, scanner, compressor, gas, batteries, led, oil, wiper, radiator, cooling):
     draw()

@@ -19,7 +19,9 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -39,10 +41,12 @@ import org.json.JSONObject;
 /** Shows the packed website full screen and lends it a Bluetooth connection to the OBD adapter. */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net"; // reserved by Google for packed files
-    private static final int ASK_BLUETOOTH = 1, TURN_ON = 2;
+    private static final String GEMINI = "generativelanguage.googleapis.com"; // the only internet address the page may use
+    private static final int ASK_BLUETOOTH = 1, TURN_ON = 2, ASK_MICROPHONE = 3;
     private static final UUID SERIAL = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB"); // Bluetooth serial port
 
     private WebView web;
+    private PermissionRequest microphone; // the page is waiting for this answer
     private final Cable cable = new Cable();
     private final BroadcastReceiver switched = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) { tell("state", ""); }
@@ -61,6 +65,7 @@ public class MainActivity extends Activity {
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         web.addJavascriptInterface(new Bridge(), "NativeApp");
         web.setWebViewClient(new PackedFiles());
+        web.setWebChromeClient(new Microphone());
         web.loadUrl("https://" + HOST + "/index.html");
         registerReceiver(switched, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)); // sent by Android itself
     }
@@ -87,7 +92,25 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Serves the packed files. Everything else is refused. */
+    /** Lets our own page use the microphone, after the person allowed it. */
+    private class Microphone extends WebChromeClient {
+        @Override public void onPermissionRequest(PermissionRequest request) {
+            String[] wanted = request.getResources();
+            if (!HOST.equals(request.getOrigin().getHost()) || wanted.length != 1 || !PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(wanted[0])) {
+                request.deny();
+            } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                request.grant(wanted);
+            } else {
+                if (microphone != null) microphone.deny();
+                microphone = request;
+                requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, ASK_MICROPHONE);
+            }
+        }
+
+        @Override public void onPermissionRequestCanceled(PermissionRequest request) { if (request == microphone) microphone = null; }
+    }
+
+    /** Serves the packed files. Everything else is refused, except asking Gemini. */
     private class PackedFiles extends WebViewClient {
         private final Map<String, String> types = new HashMap<>();
 
@@ -108,6 +131,7 @@ public class MainActivity extends Activity {
             Uri url = request.getUrl();
             String scheme = url.getScheme();
             if ("blob".equals(scheme) || "data".equals(scheme)) return null;
+            if ("https".equals(scheme) && GEMINI.equals(url.getHost())) return null;
             Map<String, String> headers = new HashMap<>();
             headers.put("Cache-Control", "no-cache");
             if (HOST.equals(url.getHost()) && url.getPath() != null) {
@@ -140,6 +164,11 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        if (code == ASK_MICROPHONE && microphone != null) {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) microphone.grant(microphone.getResources());
+            else microphone.deny();
+            microphone = null;
+        }
         if (code != ASK_BLUETOOTH) return;
         // After two refusals Android stops asking, then only the app's settings page can allow it.
         if (!allowed() && Build.VERSION.SDK_INT >= 31 && !shouldShowRequestPermissionRationale(Manifest.permission.BLUETOOTH_CONNECT)) {

@@ -11,6 +11,8 @@ const installed = navigator.standalone || matchMedia('(display-mode: standalone)
 
 const SECTIONS = [
   { id: 'check', look: 'main', name: 'افحص السيارة', text: 'أعطال، حرارة وبطارية', photo: 'scanner', car: true },
+  { id: 'clips', look: 'half', name: 'كبسات', photo: 'clips' },
+  { id: 'filter', look: 'half', name: 'فلتر المكيف', photo: 'filter' },
   { id: 'search', look: 'wide dark', name: 'شرح الأكواد', word: 'P0301' },
 ];
 
@@ -28,6 +30,6 @@ export function homeScreen(el) {
   el.querySelector('#shop').onclick = () => go('shop');
   el.querySelectorAll('.section').forEach((b) => b.addEventListener('click', () => {
     const s = SECTIONS.find((x) => x.id === b.dataset.id);
-    if (s.car) withCar(s.id); else go(s.id);
+    if (s.car) withCar(s.id); else go(s.id, {});
   }));
 }

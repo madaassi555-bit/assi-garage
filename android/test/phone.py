@@ -118,6 +118,22 @@ step('back to home', lambda: click('.back', 'افحص السيارة'))
 step('search', lambda: page.run("""document.querySelector('[data-id=search]').click();
   const i = document.querySelector('input'); i.value = 'P0420'; i.dispatchEvent(new Event('input')); return document.querySelector('.found').innerText;"""), lambda v: 'P0420' in v)
 page.run("appBack();")
+step('clips section', lambda: click('[data-id=clips]', 'اكبس واحكي'))
+shot('11-clips')
+step('typing without a key', lambda: page.run('''const i = document.querySelector('input'); i.value = 'كبسات باب مرسيدس 2003'; document.querySelector('#go').click(); return document.querySelector('#answer a').href;'''), lambda v: v.startswith('https://www.google.com/search?udm=2'))
+step('wrong key is refused by Google', lambda: page.run("const { testKey } = await import('/js/gemini.js'); try { await testKey('wrong'); return 'accepted'; } catch (e) { return e.code; }"), lambda v: v == 'key')
+step('other addresses stay closed', lambda: page.run("try { return (await fetch('https://example.com/')).status; } catch (e) { return 'closed'; }"), lambda v: v in ('closed', 404))
+adb('shell', 'pm', 'grant', APP, 'android.permission.RECORD_AUDIO')
+step('microphone opens', lambda: page.run("const s = await navigator.mediaDevices.getUserMedia({ audio: true }); const n = s.getAudioTracks().length; s.getTracks().forEach(x => x.stop()); return n;"), lambda v: v == 1)
+page.run("appBack();")
+step('filter answer', lambda: page.run('''localStorage.setItem('assi.key', 'test'); const real = fetch;
+  const say = (text, more) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] }, ...more }] }));
+  globalThis.fetch = async (u) => u.includes('3.5') ? say(JSON.stringify({ understood: true, car: 'Mercedes C240 2003', body: 'W203', part_ar: 'فلتر', part_en: 'cabin air filter', missing: 'none' }))
+    : say('200 x 100 x 30 mm - TEST 1', { groundingMetadata: { groundingChunks: [{ web: { uri: 'https://example.com/a', title: 'example.com' } }], groundingSupports: [{ segment: { text: '200 x 100 x 30 mm - TEST 1' }, groundingChunkIndices: [0] }] } });
+  document.querySelector('[data-id=filter]').click(); document.querySelector('input').value = 'x'; document.querySelector('#go').click();
+  await new Promise(r => setTimeout(r, 1500)); globalThis.fetch = real; localStorage.removeItem('assi.key'); return document.querySelector('#answer').innerText;'''), lambda v: '200 × 100 × 30 mm' in v and 'W203' in v)
+shot('12-filter')
+page.run("appBack();")
 step('shop', lambda: click('#shop', 'تعبئة غاز'))
 shot('8-shop')
 page.run("appBack();")

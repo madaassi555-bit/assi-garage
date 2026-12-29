@@ -17,6 +17,7 @@ Repository `madaassi555-bit/assi-garage` · APK `AssiGarage.apk` · Android id `
 - `js/home.js` SECTIONS: buttons of the home screen. A new section = one entry there + a screen file + a line in `js/app.js` + the file in `sw.js` FILES.
 - `js/ui.js` moving between screens, `js/car.js` the connection, `js/connect.js` choosing the adapter, `js/obd.js` ELM327 reader, `js/sim.js` pretend car.
 - `js/check.js` faults, `js/live.js` sensor names and the reading loop, `js/codes.js` meanings (Arabic and English side by side), `js/shop.js` services from the sign.
+- `js/parts.js` sections "كبسات" (clips) and "فلتر المكيف" (cabin filter) and the key screen, `js/gemini.js` questions to Gemini (model names on top), `js/voice.js` microphone to WAV. Real pictures open in Google Images, none are stored.
 - `tools/make_pictures.py` draws the pictures (`img/*.svg`). The user found photos cut from the sign ugly: never use those again.
 - `tools/make_art.py` makes logo and icons from the sign photo, which stays only on the computer. The sign writes "السييارات" by mistake, the app writes "السيارات".
 
@@ -25,7 +26,9 @@ Repository `madaassi555-bit/assi-garage` · APK `AssiGarage.apk` · Android id `
 - Every visible text goes through `t('...')` with its English in `js/en.js`. Arabic is Lebanese, words a mechanic uses.
 - Never show "no faults" unless the car really said so (`sure` in `Obd.check`). Never leave an old live number on the screen. Pretend numbers always show the yellow bar.
 - Clearing faults always asks first. Codes of one car company are never guessed.
-- No outside libraries, fonts or pictures. The Android app has no internet permission.
+- No outside libraries, fonts or pictures. The Android app may reach one internet address only (Gemini, in `MainActivity`), and the microphone only after a press.
+- The Gemini key is typed by the user on each phone (`assi.key`). Never put a key in the code, it is public.
+- Filter sizes are shown only when Google ties them to a page (`readSizes`), with the page and Google's own suggestions box. Never guess a size.
 - Never replace or commit `private/android-key.txt`, never print it.
 - `globalThis.appBack` closes the open screen for the phone's back button.
 

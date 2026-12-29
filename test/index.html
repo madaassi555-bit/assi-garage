@@ -5,6 +5,8 @@ import { Obd, parse, readCodes, codeName } from '../js/obd.js';
 import { SimCar } from '../js/sim.js';
 import { openSerial } from '../js/serial.js';
 import { cleanCode, explain, search, tableForTests } from '../js/codes.js';
+import { readSizes } from '../js/gemini.js';
+import { wav } from '../js/voice.js';
 const lines = []; let bad = 0;
 const is = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; lines.push(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : ` got ${JSON.stringify(got)} want ${JSON.stringify(want)}`}`); };
 const open = async (options) => { const sim = new SimCar({ delay: 1, ...options }); const obd = new Obd(sim); sim.feed = (s) => obd.feed(s); await obd.start(); return { sim, obd }; };
@@ -80,6 +82,21 @@ is('cylinder codes', ['P0304', 'P0310', 'P0212', 'P0360', 'P0270'].map((k) => TA
 is('typing', ['p 0301', '0420', '٠٣٠١', 'hello', 'P9999', 'u0100'].map(cleanCode), ['P0301', 'P0420', 'P0301', null, null, 'U0100']);
 is('company code', [explain('P1135').company, explain('P0999').known], [true, false]);
 is('search', [search('مكيف').length > 3, search('catalytic')[0].code, search('p030')[0].code], [true, 'P0420', 'P0300']);
+// Filter sizes: only what Google ties to a page. Sound: a correct WAV, and silence is noticed.
+{
+  const text = '**189 x 184 x 40 mm** - FILTRON K 1000 [1]\n330 x 200 x 30 mm - INVENTED 9\n189×184×40 mm - WIX 5\nNONE';
+  const web = (n) => ({ web: { uri: `https://a.example/${n}`, title: `a${n}` } });
+  const read = (groundingSupports) => readSizes({ candidates: [{ content: { parts: [{ text }] }, groundingMetadata: { groundingChunks: [web(0), web(1)], groundingSupports } }] }).found;
+  const got = read([{ segment: { text: '**189 x 184 x 40 mm** - FILTRON K 1000' }, groundingChunkIndices: [0] }, { segment: { text: '189×184×40 mm - WIX 5' }, groundingChunkIndices: [0, 1] }]);
+  is('filter sizes with a page', got.map((f) => [f.size, f.numbers, f.pages.length]), [['189 × 184 × 40', ['FILTRON K 1000', 'WIX 5'], 2]]);
+  is('filter size without a page', read(undefined), []);
+  is('filter no answer', readSizes({}).found, []);
+  const tone = Float32Array.from({ length: 16000 }, (_, i) => Math.sin(i / 5) / 2);
+  const bytes = Uint8Array.from(atob(wav(tone)), (x) => x.charCodeAt(0));
+  const heard = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(bytes.buffer);
+  is('sound file', [heard.duration, Math.abs(heard.getChannelData(0)[8000] - tone[8000]) < .01], [1, true]);
+  is('silence', await fails(async () => wav(new Float32Array(16000))), 'silent');
+}
 lines.push(`${TABLE.size} codes`, bad ? `${bad} FAILED` : 'ALL OK');
 document.getElementById('out').textContent = lines.join('\n');
 </script>

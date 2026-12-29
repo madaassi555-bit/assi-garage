@@ -5,10 +5,12 @@ import { connectScreen } from './connect.js';
 import { checkScreen, resultScreen } from './check.js';
 import { sensorsScreen } from './live.js';
 import { codeScreen, searchScreen } from './code.js';
+import { clipsScreen, filterScreen, keyScreen } from './parts.js';
 import { shopScreen } from './shop.js';
 
 addScreens({ home: homeScreen, connect: connectScreen, check: checkScreen, result: resultScreen,
-  sensors: sensorsScreen, search: searchScreen, code: codeScreen, shop: shopScreen });
+  sensors: sensorsScreen, search: searchScreen, code: codeScreen, shop: shopScreen,
+  clips: clipsScreen, filter: filterScreen, key: keyScreen });
 app?.btClose(); // the page was reloaded (language button): start without an old connection
 go('home');
 

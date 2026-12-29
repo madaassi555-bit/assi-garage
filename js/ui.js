@@ -40,6 +40,7 @@ if (!app) addEventListener('popstate', pop);
 globalThis.appBack = pop; // the phone's back button
 
 const ICONS = {
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   back: '<path d="M9 5l7 7-7 7"/>', next: '<path d="M15 5l-7 7 7 7"/>', ok: '<path d="M5 13l4.5 4.5L19 7"/>',
   bad: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.2"/>', search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.6-4.6"/>',
   flake: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"/>',
