@@ -3,7 +3,7 @@
 // Every new website file must be added to FILES.
 const CACHE = 'app';
 const FILES = ['./', 'style.css', 'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png',
-  ...['app', 'car', 'check', 'code', 'codes', 'connect', 'en', 'gemini', 'home', 'lang', 'live', 'native', 'obd', 'parts', 'serial', 'shop', 'sim', 'ui', 'voice'].map((n) => `js/${n}.js`),
+  ...['app', 'car', 'check', 'code', 'codes', 'connect', 'en', 'find', 'gemini', 'home', 'lang', 'live', 'native', 'obd', 'parts', 'serial', 'shop', 'sim', 'ui', 'voice'].map((n) => `js/${n}.js`),
   ...['name', 'car', 'batteries', 'clips', 'compressor', 'cooling', 'filter', 'gas', 'led', 'oil', 'radiator', 'scanner', 'wiper'].map((n) => `img/${n}.svg`)];
 self.addEventListener('install', (e) => {
   self.skipWaiting();

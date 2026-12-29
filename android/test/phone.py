@@ -120,18 +120,30 @@ step('search', lambda: page.run("""document.querySelector('[data-id=search]').cl
 page.run("appBack();")
 step('clips section', lambda: click('[data-id=clips]', 'اكبس واحكي'))
 shot('11-clips')
-step('typing without a key', lambda: page.run('''const i = document.querySelector('input'); i.value = 'كبسات باب مرسيدس 2003'; document.querySelector('#go').click(); return document.querySelector('#answer a').href;'''), lambda v: v.startswith('https://www.google.com/search?udm=2'))
+step('typing without a key', lambda: page.run('''document.querySelector('input').value = 'x'; document.querySelector('#go').click(); await new Promise(r => setTimeout(r, 500)); const seen = document.body.innerText; appBack(); return seen;'''), lambda v: 'Create API key' in v)
 step('wrong key is refused by Google', lambda: page.run("const { testKey } = await import('/js/gemini.js'); try { await testKey('wrong'); return 'accepted'; } catch (e) { return e.code; }"), lambda v: v == 'key')
+step('wrong search key is refused', lambda: page.run("const { testFindKey } = await import('/js/find.js'); try { await testFindKey('fc-wrong'); return 'accepted'; } catch (e) { return e.code; }"), lambda v: v == 'key')
+step('outside pictures open', lambda: page.run("return await new Promise(ok => { const i = new Image(); i.onload = () => ok(i.naturalWidth); i.onerror = () => ok(0); i.src = 'https://madaassi555-bit.github.io/assi-garage/icons/icon-192.png'; })"), lambda v: v == 192)
 step('other addresses stay closed', lambda: page.run("try { return (await fetch('https://example.com/')).status; } catch (e) { return 'closed'; }"), lambda v: v in ('closed', 404))
 adb('shell', 'pm', 'grant', APP, 'android.permission.RECORD_AUDIO')
 step('microphone opens', lambda: page.run("const s = await navigator.mediaDevices.getUserMedia({ audio: true }); const n = s.getAudioTracks().length; s.getTracks().forEach(x => x.stop()); return n;"), lambda v: v == 1)
 page.run("appBack();")
+step('clip picture', lambda: page.run('''localStorage.setItem('assi.key', 'test'); const real = fetch;
+  const say = (x) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(x) }] } }] }));
+  globalThis.fetch = async (u, o) => { const b = o.body ?? '';
+    if (u.includes('firecrawl')) return new Response(JSON.stringify({ data: b.includes('images') ? { images: [{ title: 'W203 clip', imageUrl: 'https://madaassi555-bit.github.io/assi-garage/icons/icon-192.png', url: 'https://example.com/a' }] } : { web: [{ url: 'https://example.com/b', description: 'W203 cabin filter 200 x 100 x 30 mm' }] } }));
+    return say(b.includes('best') ? { best: [0] } : b.includes('sizes') ? { sizes: [{ page: 0, a: 200, b: 100, c: 30, number: 'TEST 1' }] } : { understood: true, car: 'Mercedes C240 2003', body: 'W203', part_ar: 'كبسة', part_en: 'door clip', missing: 'none' }); };
+  document.querySelector('[data-id=clips]').click(); document.querySelector('input').value = 'x'; document.querySelector('#go').click();
+  await new Promise(r => setTimeout(r, 4000)); globalThis.fetch = real; localStorage.removeItem('assi.key'); return [document.querySelector('.found-picture img').naturalWidth, document.querySelectorAll('.found-picture').length];'''), lambda v: v == [192, 1])
+shot('13-picture')
+page.run("appBack();")
 step('filter answer', lambda: page.run('''localStorage.setItem('assi.key', 'test'); const real = fetch;
-  const say = (text, more) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] }, ...more }] }));
-  globalThis.fetch = async (u) => u.includes('3.5') ? say(JSON.stringify({ understood: true, car: 'Mercedes C240 2003', body: 'W203', part_ar: 'فلتر', part_en: 'cabin air filter', missing: 'none' }))
-    : say('200 x 100 x 30 mm - TEST 1', { groundingMetadata: { groundingChunks: [{ web: { uri: 'https://example.com/a', title: 'example.com' } }], groundingSupports: [{ segment: { text: '200 x 100 x 30 mm - TEST 1' }, groundingChunkIndices: [0] }] } });
+  const say = (x) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(x) }] } }] }));
+  globalThis.fetch = async (u, o) => { const b = o.body ?? '';
+    if (u.includes('firecrawl')) return new Response(JSON.stringify({ data: b.includes('images') ? { images: [{ title: 'W203 clip', imageUrl: 'https://madaassi555-bit.github.io/assi-garage/icons/icon-192.png', url: 'https://example.com/a' }] } : { web: [{ url: 'https://example.com/b', description: 'W203 cabin filter 200 x 100 x 30 mm' }] } }));
+    return say(b.includes('best') ? { best: [0] } : b.includes('sizes') ? { sizes: [{ page: 0, a: 200, b: 100, c: 30, number: 'TEST 1' }] } : { understood: true, car: 'Mercedes C240 2003', body: 'W203', part_ar: 'كبسة', part_en: 'door clip', missing: 'none' }); };
   document.querySelector('[data-id=filter]').click(); document.querySelector('input').value = 'x'; document.querySelector('#go').click();
-  await new Promise(r => setTimeout(r, 1500)); globalThis.fetch = real; localStorage.removeItem('assi.key'); return document.querySelector('#answer').innerText;'''), lambda v: '200 × 100 × 30 mm' in v and 'W203' in v)
+  await new Promise(r => setTimeout(r, 4000)); globalThis.fetch = real; localStorage.removeItem('assi.key'); return document.querySelector('#answer').innerText;'''), lambda v: '200 × 100 × 30 mm' in v and 'W203' in v)
 shot('12-filter')
 page.run("appBack();")
 step('shop', lambda: click('#shop', 'تعبئة غاز'))

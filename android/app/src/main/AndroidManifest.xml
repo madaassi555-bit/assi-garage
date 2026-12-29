@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Bluetooth talks to the OBD adapter. Internet and microphone are only for asking about clips and filters (MainActivity allows one address). -->
+<!-- Bluetooth talks to the OBD adapter. Internet and microphone are only for asking about clips and filters (MainActivity decides which addresses). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />

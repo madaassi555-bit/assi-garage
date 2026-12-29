@@ -131,12 +131,16 @@ dialog::backdrop { background: rgb(0 0 0 / .7); }
 .mic.on { background: var(--red); font-size: 20px; }
 .mic.on .icon { animation: breathe .7s ease-in-out infinite alternate; }
 .search #go { background: var(--ink); color: #fff; border-radius: 12px; min-height: 44px; padding: 0 16px; font-weight: 700; margin-inline-end: -8px; }
-#answer, #size, #told, [data-screen=key] form { display: grid; gap: 12px; }
-#answer:empty, #size:empty, #told:empty { display: none; }
+#answer, #result, #told, [data-screen=key] form { display: grid; gap: 12px; }
+#answer:empty, #result:empty, #told:empty { display: none; }
 .thinking { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px; font-size: 20px; }
 .thinking i { width: 26px; height: 26px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--ice); animation: turn .9s linear infinite; }
 @keyframes turn { to { transform: rotate(1turn); } }
-.size > b { font-size: 28px; font-variant-numeric: tabular-nums; }
+.size > b { font-size: 32px; font-variant-numeric: tabular-nums; }
 .size small { color: var(--soft); font-size: 15px; } .size a { color: var(--ice); }
-.suggest { overflow-x: auto; }
+.found-picture { margin: 0; background: #fff; color: var(--ink); border-radius: 20px; overflow: hidden; }
+.found-picture img { display: block; width: 100%; min-height: 200px; max-height: 60vh; object-fit: contain; }
+.found-picture figcaption { padding: 10px 14px; background: var(--panel); color: var(--text); font-size: 15px; }
+.found-picture small { display: block; color: var(--soft); }
+.alert small { opacity: .7; }
 @media (prefers-reduced-motion: reduce) { .mic.on .icon, .thinking i { animation: none; } }

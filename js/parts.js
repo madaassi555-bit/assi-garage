@@ -1,20 +1,20 @@
-// "Clips" and "A/C filter": say or type the car, get the real pictures (Google Images) and, for the filter, its size.
+// "Clips": say or type the car and the place, get one real picture. "A/C filter": say or type the car, get only its size.
 import { t } from './lang.js';
-import { filterSize, getKey, setKey, testKey, understand } from './gemini.js';
+import { getKey, setKey, testKey, understand } from './gemini.js';
+import { filterSizes, getFindKey, pictures, setFindKey, site, testFindKey } from './find.js';
 import { record } from './voice.js';
 import { ask, back, esc, go, icon, redraw, top } from './ui.js';
 
 const KINDS = {
-  clips: { title: 'كبسات', photo: 'clips', example: 'مثلاً: كبسات باب مرسيدس C250 2003', what: 'plastic or metal trim clips (fasteners) that hold a piece of the car', plain: 'كبسات سيارة' },
-  filter: { title: 'فلتر المكيف', photo: 'filter', example: 'مثلاً: مرسيدس C250 2003', what: 'the cabin air filter of the air conditioning (so the part is always the cabin air filter)', plain: 'cabin air filter' },
+  clips: { title: 'كبسات', photo: 'clips', example: 'مثلاً: كبسات باب مرسيدس C250 2003', what: 'plastic or metal trim clips (fasteners) that hold a piece of the car' },
+  filter: { title: 'فلتر المكيف', photo: 'filter', example: 'مثلاً: مرسيدس C250 2003', what: 'the cabin air filter of the air conditioning (so the part is always the cabin air filter)' },
 };
 const WRONG = {
   offline: 'ما في إنترنت. هالقسم بدو إنترنت.', key: 'المفتاح مش شغّال. إذا هلّق عملتو، نطور دقيقة وجرّب. وإلا حط مفتاح جديد.',
-  limit: 'خلص الحد المجاني هلّق. نطور شوي وجرّب، وإذا ضل هيك جرّب بكرا.', busy: 'غوغل ما جاوب. جرّب مرة تانية.',
+  limit: 'خلص الحد المجاني هلّق. نطور شوي وجرّب، وإذا ضل هيك جرّب بكرا.', busy: 'ما إجا جواب. جرّب مرة تانية.',
   mic: 'ما قدرنا نفتح المايك. اسمحلو من إعدادات التلفون وجرّب.', silent: 'ما سمعنا شي. قرّب التلفون واحكي.',
 };
-const images = (q) => `https://www.google.com/search?udm=2&q=${encodeURIComponent(q)}`;
-const web = (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+const red = (e) => `<div class="alert red"><b>${t(WRONG[e.code] ?? WRONG.busy)}</b>${e.status ? `<small><bdi>${e.status}</bdi></small>` : ''}</div>`;
 const link = (url, text, look = '') => `<a class="big ${look}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 
 const partScreen = (id) => (el, args) => {
@@ -25,34 +25,33 @@ const partScreen = (id) => (el, args) => {
     <button class="mic" id="mic">${icon('mic')}<b></b></button>
     <form class="search">${icon('search')}<input type="search" placeholder="${t(kind.example)}" aria-label="${t('السيارة والقطعة')}" maxlength="200" autocomplete="off" enterkeyhint="search"><button id="go">${t('فتّش')}</button></form>
     <div id="answer" role="status"></div>
-    ${getKey() ? `<p class="note">${t('الصوت والكتابة بيروحوا لغوغل ليفهمهن. ما تقول أسامي زباين.')}</p><button class="link" id="key">${t('المفتاح')}</button>`
-      : `<section class="panel"><b>${t('الفويس بدو مفتاح مجاني من غوغل')}</b><p>${t('بتحطو مرة وحدة بس عهالتلفون. بلاه فيك تكتب وتشوف الصور.')}</p><button class="big quiet" id="key">${t('حط المفتاح')}</button></section>`}`;
+    ${getKey() ? `<p class="note">${t('الصوت والكتابة بيروحوا لغوغل ليفهمهن. ما تقول أسامي زباين.')}</p><button class="link" id="key">${t('المفاتيح')}</button>`
+      : `<section class="panel"><b>${t('هالقسم بدو مفتاح مجاني من غوغل')}</b><p>${t('بتحطو مرة وحدة بس عهالتلفون.')}</p><button class="big quiet" id="key">${t('حط المفتاح')}</button></section>`}`;
   const mic = el.querySelector('#mic'), input = el.querySelector('input'), answer = el.querySelector('#answer');
   const label = (on) => { mic.classList.toggle('on', on); mic.querySelector('b').textContent = t(on ? 'عم إسمعك… اكبس بس تخلص' : 'اكبس واحكي'); };
   const say = (html) => { answer.innerHTML = html; };
   const wait = (text) => say(`<p class="thinking"><i></i>${t(text)}</p>`);
-  const wrong = (e) => {
+  const wrong = (e, box = answer) => {
     if (!alive || e.code === 'cancel') return;
     if (!e.code) console.error(e);
-    say(`<div class="alert red"><b>${t(WRONG[e.code] ?? WRONG.busy)}</b></div>${input.value.trim() ? link(images(plain()), t('شوف الصور بغوغل'), 'quiet') : ''}`);
+    box.innerHTML = e.code === 'findkey' ? `<div class="alert amber"><b>${t('التفتيش بدو مفتاح تاني مجاني.')}</b><p>${t('بتحطو مرة وحدة بس عهالتلفون.')}</p></div><button class="big" data-find>${t('حط المفتاح التاني')}</button>` : red(e);
   };
-  const plain = () => (id === 'clips' && /كبس|كليبس|clip/i.test(input.value) ? input.value.trim() : `${input.value.trim()} ${kind.plain}`);
+  answer.onclick = (e) => { if (e.target.closest('[data-find]')) go('key', { find: true }); };
   const drop = () => { recording?.cancel(); recording = null; label(false); work?.abort(); };
   label(false);
 
-  el.querySelector('#key').onclick = () => go('key');
+  el.querySelector('#key').onclick = () => go('key', {});
   el.querySelector('form').onsubmit = (e) => {
     e.preventDefault();
     if (!input.value.trim()) return;
     input.blur();
     drop();
     args.text = input.value;
-    if (getKey()) find({ text: input.value.trim() });
-    else say(link(images(plain()), t('شوف الصور بغوغل')));
+    if (getKey()) find({ text: input.value.trim() }); else go('key', {});
   };
   let opening = false;
   mic.onclick = async () => {
-    if (!getKey()) { go('key'); return; }
+    if (!getKey()) { go('key', {}); return; }
     if (recording) { recording.stop(); return; }
     if (opening) return;
     opening = true;
@@ -87,42 +86,35 @@ const partScreen = (id) => (el, args) => {
       const part = id === 'filter' ? 'cabin air filter' : r.part_en || 'trim clip';
       const hint = r.missing === 'year' ? t('ما ذكرت السنة. قولها لتطلع الصور أدق.') : r.missing === 'part' && id === 'clips' ? t('قول الكبسة لأي محل بالسيارة لتطلع الصور أدق.') : '';
       say(`<section class="meaning panel"><small>${t('فهمنا عليك')}</small><h2><bdi>${esc(car)}</bdi></h2>${id === 'clips' ? `<p>${esc(r.part_ar)} · <bdi>${esc(part)}</bdi></p>` : ''}${hint ? `<p class="amber">${hint}</p>` : ''}</section>
-        <div id="size"></div>
-        ${link(images(`${car} ${part}`), t(id === 'clips' ? 'شوف صور الكبسة' : 'شوف صور الفلتر'))}
-        <p class="note">${t('الصور من غوغل. قارن القطعة مع القديمة قبل ما تشتري.')}</p>`);
-      if (id === 'filter') await size(car, signal);
+        <div id="result"></div>`);
+      const box = answer.querySelector('#result');
+      box.innerHTML = `<p class="thinking"><i></i>${t(id === 'clips' ? 'عم نفتّش عالصورة…' : 'عم نفتّش عالقياس…')}</p>`;
+      try {
+        if (id === 'clips') { const list = await pictures(car, part, signal); if (!signal.aborted) picture(box, list); }
+        else { const sizes = await filterSizes(car, signal); if (!signal.aborted) size(box, sizes); }
+      } catch (e) { if (!signal.aborted) wrong(e, box); }
     } catch (e) { if (!signal.aborted) wrong(e); }
   }
 
-  async function size(car, signal) {
-    const box = answer.querySelector('#size');
-    box.innerHTML = `<p class="thinking"><i></i>${t('عم نفتّش عالقياس…')}</p>`;
-    let r;
-    try { r = await filterSize(car, signal); } catch (e) {
-      if (signal.aborted) return;
-      box.innerHTML = `<div class="alert red"><b>${t(WRONG[e.code] ?? WRONG.busy)}</b></div>`;
-      return;
-    }
-    if (signal.aborted) return;
-    box.innerHTML = r.found.length ? `<h2 class="pill">${t('قياس الفلتر')}</h2>
-      ${r.found.length > 1 ? `<div class="alert amber"><b>${t('لقينا أكتر من قياس. قيس القديم لتعرف أي واحد.')}</b></div>` : ''}
-      ${r.found.map((f) => `<section class="panel size"><b><bdi>${esc(f.size)} mm</bdi></b>${f.numbers.map((n) => `<p><bdi>${esc(n)}</bdi></p>`).join('')}
-        <small>${t('من:')} ${f.pages.slice(0, 3).map((p) => `<a href="${esc(p.uri)}" target="_blank" rel="noopener noreferrer"><bdi>${esc(p.title)}</bdi></a>`).join(' · ')}</small></section>`).join('')}
+  // One picture. A picture that does not open is skipped, and "another" shows the next one.
+  function picture(box, list) {
+    const [first, ...rest] = list;
+    if (!first) { box.innerHTML = `<div class="alert amber"><b>${t('ما لقينا صورة منيحة.')}</b><p>${t('جرّب قول محل الكبسة أوضح، متل: كبسات فرش الباب.')}</p></div>`; return; }
+    box.innerHTML = `<figure class="found-picture"><img alt="${esc(first.title)}" referrerpolicy="no-referrer"><figcaption><bdi>${esc(first.title)}</bdi><small>${t('من:')} <bdi>${esc(site(first.page))}</bdi></small></figcaption></figure>
+      <p class="note">${t('قارنها مع القديمة قبل ما تشتري.')}</p>${rest.length ? `<button class="link" id="other">${t('مش هيدي؟ شوف غيرها')}</button>` : ''}`;
+    const img = box.querySelector('img');
+    img.onerror = () => picture(box, rest);
+    img.src = first.image;
+    box.querySelector('#other')?.addEventListener('click', () => picture(box, rest));
+  }
+
+  function size(box, [best, ...others]) {
+    const text = (g) => `${g.mm.join(' × ')} mm`;
+    box.innerHTML = best ? `<section class="panel size"><small>${t('قياس الفلتر')}</small><b><bdi>${text(best)}</bdi></b>${best.numbers.slice(0, 2).map((n) => `<p><bdi>${esc(n)}</bdi></p>`).join('')}
+        <small>${t('من:')} <bdi>${best.sites.slice(0, 3).map(esc).join(' · ')}</bdi></small></section>
+      ${others.length ? `<div class="alert amber"><b>${t('في مواقع كاتبة قياس تاني:')}</b><p><bdi>${others.slice(0, 2).map(text).join('<br>')}</bdi></p></div>` : ''}
       <p class="note">${t('القياس من الإنترنت وممكن يغلط. قيس الفلتر القديم قبل ما تشتري.')}</p>`
-      : `<div class="alert amber"><b>${t('ما لقينا قياس أكيد.')}</b><p>${t('ما منحزر. قيس الفلتر القديم، أو فتّش بغوغل.')}</p></div>${link(web(`${car} cabin air filter dimensions mm`), t('فتّش عالقياس بغوغل'), 'quiet')}`;
-    if (r.found.length && r.suggestions) { // Google's own box looks as Google made it, but nothing in it may run in our page
-      const page = new DOMParser().parseFromString(r.suggestions, 'text/html');
-      page.querySelectorAll('script, iframe, object, embed, link, meta, base, form').forEach((x) => x.remove());
-      page.querySelectorAll('*').forEach((x) => [...x.attributes].forEach((at) => {
-        if (/^on/i.test(at.name) || (/href|src/i.test(at.name) && !/^https:/i.test(at.value.trim()))) x.removeAttribute(at.name);
-      }));
-      page.querySelectorAll('a').forEach((x) => { x.target = '_blank'; x.rel = 'noopener noreferrer'; });
-      const holder = document.createElement('div');
-      holder.className = 'suggest';
-      holder.dir = 'ltr';
-      holder.attachShadow({ mode: 'open' }).append(...page.head.childNodes, ...page.body.childNodes);
-      box.append(holder);
-    }
+      : `<div class="alert amber"><b>${t('ما لقينا قياس أكيد.')}</b><p>${t('ما منحزر. قيس الفلتر القديم.')}</p></div>`;
   }
 
   if (args.text) input.value = args.text; // coming back from the key screen
@@ -131,17 +123,28 @@ const partScreen = (id) => (el, args) => {
 export const clipsScreen = partScreen('clips');
 export const filterScreen = partScreen('filter');
 
-export function keyScreen(el) {
+const KEYS = {
+  gemini: { page: 'https://aistudio.google.com/apikey', get: getKey, set: setKey, test: testKey,
+    steps: ['افتح صفحة المفاتيح وفوت بحساب غوغل.', 'اكبس Create API key.', 'انسخ المفتاح، ارجع لهون وحطو تحت.'],
+    note: 'المفتاح بيضل بهالتلفون بس. ما تبعتو لحدا. لأنو مجاني، غوغل فيها تستعمل الصوت والكتابة لتحسّن شغلها.' },
+  find: { page: 'https://www.firecrawl.dev/app/api-keys', get: getFindKey, set: setFindKey, test: testFindKey,
+    steps: ['افتح صفحة Firecrawl وفوت بحساب غوغل.', 'انسخ المفتاح اللي بيبلّش بـ fc-', 'ارجع لهون وحطو تحت.'],
+    note: 'المفتاح بيضل بهالتلفون بس. ما تبعتو لحدا. بيوصلو بس اسم السيارة والقطعة.' },
+};
+export function keyScreen(el, args = {}) {
   let alive = true;
-  el.innerHTML = `${top(t('المفتاح'))}
+  const k = KEYS[args.find ? 'find' : 'gemini'];
+  el.innerHTML = `${top(t(args.find ? 'مفتاح التفتيش' : 'مفتاح غوغل'))}
     <p>${t('المفتاح مجاني، وبتحطو مرة وحدة بس عهالتلفون.')}</p>
-    <ol class="steps"><li><span>${t('افتح صفحة المفاتيح وفوت بحساب غوغل.')}</span></li><li><span>${t('اكبس Create API key.')}</span></li><li><span>${t('انسخ المفتاح، ارجع لهون وحطو تحت.')}</span></li></ol>
-    ${link('https://aistudio.google.com/apikey', t('افتح صفحة المفاتيح'), 'quiet')}
-    <form><label class="search"><input type="password" placeholder="${t('حط المفتاح هون')}" aria-label="${t('المفتاح')}" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="big">${t('احفظ')}</button></form>
+    <ol class="steps">${k.steps.map((x) => `<li><span>${t(x)}</span></li>`).join('')}</ol>
+    ${link(k.page, t('افتح صفحة المفاتيح'), 'quiet')}
+    <form><label class="search"><input type="password" placeholder="${t('حط المفتاح هون')}" aria-label="${t('حط المفتاح هون')}" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="big">${t('احفظ')}</button></form>
     <div id="told" role="status"></div>
-    <p class="note">${t('المفتاح بيضل بهالتلفون بس. ما تبعتو لحدا. لأنو مجاني، غوغل فيها تستعمل الصوت والكتابة لتحسّن شغلها.')}</p>
-    ${getKey() ? `<button class="link" id="forget">${t('امحي المفتاح من هالتلفون')}</button>` : ''}`;
+    <p class="note">${t(k.note)}</p>
+    ${k.get() ? `<p class="note green">${t('في مفتاح محفوظ عهالتلفون.')}</p><button class="link" id="forget">${t('امحي المفتاح من هالتلفون')}</button>` : ''}
+    ${args.find ? '' : `<button class="big quiet" id="second">${t('مفتاح التفتيش (التاني)')}</button>`}`;
   const input = el.querySelector('input'), save = el.querySelector('form button'), told = el.querySelector('#told');
+  el.querySelector('#second')?.addEventListener('click', () => go('key', { find: true }));
   el.querySelector('form').onsubmit = async (e) => {
     e.preventDefault();
     const key = input.value.trim();
@@ -150,17 +153,17 @@ export function keyScreen(el) {
     told.innerHTML = `<p class="thinking"><i></i>${t('عم نجرّب المفتاح…')}</p>`;
     try {
       if (/[^\x21-\x7e]/.test(key)) throw Object.assign(new Error(), { code: 'key' });
-      await testKey(key);
-      setKey(key);
+      await k.test(key);
+      k.set(key);
       if (alive) back();
     } catch (err) {
       if (!alive) return;
       save.disabled = false;
-      told.innerHTML = `<div class="alert red"><b>${t(WRONG[err.code] ?? WRONG.busy)}</b></div>`;
+      told.innerHTML = red(err);
     }
   };
   el.querySelector('#forget')?.addEventListener('click', async () => {
-    if (await ask(t('تمحي المفتاح؟'), t('الفويس بيوقف لحد ما تحط مفتاح جديد.'), t('إيه، امحي'))) { setKey(''); if (alive) redraw(); }
+    if (await ask(t('تمحي المفتاح؟'), t('بدك تحط مفتاح جديد لترجع تستعملو.'), t('إيه، امحي'))) { k.set(''); if (alive) redraw(); }
   });
   return () => { alive = false; };
 }

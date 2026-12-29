@@ -5,7 +5,7 @@ import { Obd, parse, readCodes, codeName } from '../js/obd.js';
 import { SimCar } from '../js/sim.js';
 import { openSerial } from '../js/serial.js';
 import { cleanCode, explain, search, tableForTests } from '../js/codes.js';
-import { readSizes } from '../js/gemini.js';
+import { around, checked } from '../js/find.js';
 import { wav } from '../js/voice.js';
 const lines = []; let bad = 0;
 const is = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; lines.push(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : ` got ${JSON.stringify(got)} want ${JSON.stringify(want)}`}`); };
@@ -82,15 +82,13 @@ is('cylinder codes', ['P0304', 'P0310', 'P0212', 'P0360', 'P0270'].map((k) => TA
 is('typing', ['p 0301', '0420', '٠٣٠١', 'hello', 'P9999', 'u0100'].map(cleanCode), ['P0301', 'P0420', 'P0301', null, null, 'U0100']);
 is('company code', [explain('P1135').company, explain('P0999').known], [true, false]);
 is('search', [search('مكيف').length > 3, search('catalytic')[0].code, search('p030')[0].code], [true, 'P0420', 'P0300']);
-// Filter sizes: only what Google ties to a page. Sound: a correct WAV, and silence is noticed.
+// Filter sizes: only numbers really written in the page. Sound: a correct WAV, and silence is noticed.
 {
-  const text = '**189 x 184 x 40 mm** - FILTRON K 1000 [1]\n330 x 200 x 30 mm - INVENTED 9\n189×184×40 mm - WIX 5\nNONE';
-  const web = (n) => ({ web: { uri: `https://a.example/${n}`, title: `a${n}` } });
-  const read = (groundingSupports) => readSizes({ candidates: [{ content: { parts: [{ text }] }, groundingMetadata: { groundingChunks: [web(0), web(1)], groundingSupports } }] }).found;
-  const got = read([{ segment: { text: '**189 x 184 x 40 mm** - FILTRON K 1000' }, groundingChunkIndices: [0] }, { segment: { text: '189×184×40 mm - WIX 5' }, groundingChunkIndices: [0, 1] }]);
-  is('filter sizes with a page', got.map((f) => [f.size, f.numbers, f.pages.length]), [['189 × 184 × 40', ['FILTRON K 1000', 'WIX 5'], 2]]);
-  is('filter size without a page', read(undefined), []);
-  is('filter no answer', readSizes({}).found, []);
+  const pages = [{ url: 'https://www.a.example/1', text: 'W203 filter Length [mm]: 189 mm Width: 184 mm Height: 40 mm' }, { url: 'https://b.example/2', text: '189x184x40' }, { url: 'https://c.example', text: '330 x 1200 x 30.5 mm, 187,0 mm' }];
+  const one = (page, a, b, c, number = 'N') => ({ page, a, b, c, number });
+  is('sizes written in the page', checked([one(2, 330, 187, 30.5), one(0, 184, 40, 189, 'K 1'), one(1, 189, 184, 40, 'K 2')], pages), [{ mm: [189, 184, 40], numbers: ['K 1', 'K 2'], sites: ['a.example', 'b.example'] }, { mm: [330, 187, 30.5], numbers: ['N'], sites: ['c.example'] }]);
+  is('sizes not in the page', checked([one(0, 189, 184, 41), one(2, 330, 200, 30.5), one(9, 1, 2, 3), one(2, 330, 187, 30)], pages), []);
+  is('long page', [around('x'.repeat(9000) + ' Width: 184 mm ' + 'y'.repeat(9000)).includes('184 mm'), around('a mm '.repeat(9000)).length <= 6000], [true, true]);
   const tone = Float32Array.from({ length: 16000 }, (_, i) => Math.sin(i / 5) / 2);
   const bytes = Uint8Array.from(atob(wav(tone)), (x) => x.charCodeAt(0));
   const heard = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(bytes.buffer);
