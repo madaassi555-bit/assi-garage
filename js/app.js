@@ -3,11 +3,11 @@ import { addScreens, go } from './ui.js';
 import { homeScreen } from './home.js';
 import { connectScreen } from './connect.js';
 import { checkScreen, resultScreen } from './check.js';
-import { liveScreen, sensorsScreen } from './live.js';
+import { sensorsScreen } from './live.js';
 import { codeScreen, searchScreen } from './code.js';
 import { shopScreen } from './shop.js';
 
-addScreens({ home: homeScreen, connect: connectScreen, check: checkScreen, result: resultScreen, live: liveScreen,
+addScreens({ home: homeScreen, connect: connectScreen, check: checkScreen, result: resultScreen,
   sensors: sensorsScreen, search: searchScreen, code: codeScreen, shop: shopScreen });
 app?.btClose(); // the page was reloaded (language button): start without an old connection
 go('home');

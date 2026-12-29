@@ -1,5 +1,7 @@
 // Arabic text -> English text. Every t('...') in the code needs a line here.
 export const EN = {
+  "هلّق بالسيارة": "In the car now",
+  "السيارة مش مشبوكة هلّق.": "The car is not connected now.",
   "شو نوع تلفونك؟": "Which phone do you have?",
   "آيفون": "iPhone",
   "أندرويد": "Android",
@@ -80,7 +82,6 @@ export const EN = {
   "عم نحكي مع السيارة… ممكن تاخد نص دقيقة": "Talking to the car… this can take half a minute",
   "افحص السيارة": "Check the car",
   "أعطال، حرارة وبطارية": "Faults, temperature and battery",
-  "قراءات مباشرة": "Live readings",
   "عاصي للمكيفات": "Assi A/C",
   "لخدمات السيارات المتكاملة": "Complete car services",
   "شو الكود يلي طلع؟": "Which code did you get?",
@@ -131,8 +132,6 @@ export const EN = {
   "طفّي المحرك، وما تفتح غطا الرادياتور وهو حامي.": "Turn the engine off, and do not open the radiator cap while it is hot.",
   "البطارية والشحن": "Battery and charging",
   "كل الحساسات": "All sensors",
-  "السيارة ما بتعطي هالقراءة": "This car does not share this",
-  "السيارة ما عم تجاوب": "The car is not answering",
   "المحرك مطفي": "Engine is off",
   "حامي كتير": "Too hot",
   "بعدو بارد": "Still cold",

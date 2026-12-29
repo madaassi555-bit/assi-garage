@@ -16,11 +16,12 @@ Repository `madaassi555-bit/assi-garage` · APK `AssiGarage.apk` · Android id `
 ## Where things are
 - `js/home.js` SECTIONS: buttons of the home screen. A new section = one entry there + a screen file + a line in `js/app.js` + the file in `sw.js` FILES.
 - `js/ui.js` moving between screens, `js/car.js` the connection, `js/connect.js` choosing the adapter, `js/obd.js` ELM327 reader, `js/sim.js` pretend car.
-- `js/check.js` faults, `js/live.js` live values, `js/codes.js` meanings (Arabic and English side by side), `js/shop.js` services from the sign.
+- `js/check.js` faults, `js/live.js` sensor names and the reading loop, `js/codes.js` meanings (Arabic and English side by side), `js/shop.js` services from the sign.
 - `tools/make_pictures.py` draws the pictures (`img/*.svg`). The user found photos cut from the sign ugly: never use those again.
 - `tools/make_art.py` makes logo and icons from the sign photo, which stays only on the computer. The sign writes "السييارات" by mistake, the app writes "السيارات".
 
 ## Rules
+- One check button only: the user did not want a separate "live readings" button. Live numbers are inside the check result.
 - Every visible text goes through `t('...')` with its English in `js/en.js`. Arabic is Lebanese, words a mechanic uses.
 - Never show "no faults" unless the car really said so (`sure` in `Obd.check`). Never leave an old live number on the screen. Pretend numbers always show the yellow bar.
 - Clearing faults always asks first. Codes of one car company are never guessed.

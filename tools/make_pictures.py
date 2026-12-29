@@ -80,36 +80,6 @@ def scanner():
     save('scanner', 240, 180, defs, b)
 
 
-def dial(cx, cy, r, color, part):
-    b = circle(cx, cy + 3, r, '#000', 'opacity=".25"') + circle(cx, cy, r, 'url(#metal)') + circle(cx, cy, r - 5, color) + circle(cx, cy, r - 9, '#fbfdff')
-    d = ''
-    for k in range(13):
-        a = 135 + k * 22.5
-        x1, y1 = at(r - 12, a, cx, cy)
-        x2, y2 = at(r - (20 if k % 3 == 0 else 16), a, cx, cy)
-        d += f'M{x1:.1f} {y1:.1f}L{x2:.1f} {y2:.1f}'
-    b += line(d, '#22303f', 2)
-    x1, y1 = at(r - 24, 135, cx, cy)
-    x2, y2 = at(r - 24, 270, cx, cy)
-    b += line(f'M{x1:.1f} {y1:.1f}A{r-24} {r-24} 0 0 1 {x2:.1f} {y2:.1f}', color, 4)
-    nx, ny = at(r - 17, 135 + part * 270, cx, cy)
-    b += line(f'M{cx} {cy}L{nx:.1f} {ny:.1f}', '#e0402f', 3.4) + circle(cx, cy, 5, '#22303f')
-    return b
-
-
-def gauges():
-    defs = METAL + grad('brass', (0, '#ffe0a0'), (.5, '#d99f45'), (1, '#8c5d1c'))
-    b = line('M58 158c0 26-22 22-30 38', '#2f7fd0', 9) + line('M182 158c0 26 22 22 30 38', '#e0483a', 9) + line('M120 158v38', '#f4c133', 9)
-    b += rect(74, 84, 14, 40, 4, 'url(#brass)') + rect(152, 84, 14, 40, 4, 'url(#brass)')
-    b += rect(38, 116, 164, 30, 11, 'url(#brass)') + rect(44, 119, 152, 6, 3, '#fff3d2', 'opacity=".6"')
-    for x in (58, 120, 182):
-        b += rect(x - 10, 142, 20, 20, 4, 'url(#brass)') + line(f'M{x-10} 149h20M{x-10} 155h20', '#8c5d1c', 1.6)
-    b += rect(12, 118, 26, 26, 9, '#2f7fd0') + rect(202, 118, 26, 26, 9, '#e0483a')
-    b += line('M20 124v14M28 124v14M212 124v14M220 124v14', W, 2.4, 'opacity=".55"')
-    b += dial(68, 58, 50, '#2f7fd0', .3) + dial(172, 58, 50, '#e0483a', .58)
-    save('gauges', 240, 200, defs, b)
-
-
 def compressor():
     defs = METAL + DARK + grad('side', (0, '#eef3f7'), (.25, '#d2dbe3'), (.6, '#93a1af'), (1, '#4f5c69')) + grad('blue', (0, '#8fcaf2'), (1, '#2f7fb8'))
     b = f'<ellipse cx="126" cy="164" rx="96" ry="8" fill="#000" opacity=".35"/>'
@@ -240,5 +210,5 @@ def cooling():
     save('cooling', 400, 220, defs, b)
 
 
-for draw in (scanner, gauges, compressor, gas, batteries, led, oil, wiper, radiator, cooling):
+for draw in (scanner, compressor, gas, batteries, led, oil, wiper, radiator, cooling):
     draw()

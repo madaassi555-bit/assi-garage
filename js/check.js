@@ -3,7 +3,7 @@ import { t } from './lang.js';
 import { car } from './car.js';
 import { explain } from './codes.js';
 import { ask, go, icon, replace, top } from './ui.js';
-import { SENSORS, show as showValue, batteryState, HOT } from './live.js';
+import { SENSORS, show as showValue, batteryState, keepReading, HOT } from './live.js';
 
 export function checkScreen(el, args = {}) {
   let alive = true;
@@ -41,24 +41,58 @@ export function resultScreen(el, r) {
     : !r.sure ? ['amber', t('ما قدرنا نتأكد'), t(r.count ? 'السيارة عم تقول في عطل، بس ما عطتنا الكود. عيد الفحص.' : 'السيارة ما عطتنا جواب واضح عن الأعطال. عيد الفحص.')]
     : found || r.light ? ['amber', t('ما في عطل ثابت'), t(found ? 'بس في شي لازم تنتبهلو.' : 'بس لمبة المحرك مضوية. عيد الفحص.')]
     : ['green', t('ما في أعطال'), t('كمبيوتر السيارة ما مسجّل ولا عطل.')];
-  const bat = r.volts == null ? null : batteryState(r.volts, r.rpm);
   el.innerHTML = `${top(t('نتيجة الفحص'))}
     ${r.cleared ? `<p class="note">${t('انمسحت الأعطال، وهيدا الفحص الجديد.')}</p>` : ''}
     <section class="verdict ${tone}">${icon(tone === 'green' ? 'ok' : 'bad')}<h2>${title}</h2><p>${text}</p></section>
     ${r.stored.map((c) => row(c, t('عطل ثابت'))).join('')}
     ${r.pending.map((c) => row(c, t('عم يبلّش، بعدو مش ثابت'))).join('')}
     ${r.permanent.map((c) => row(c, t('بينمحى لحالو بعد التصليح والمشي'))).join('')}
-    <div class="facts">
-      ${r.light == null ? '' : `<div><small>${t('لمبة المحرك')}</small><b class="${r.light ? 'red' : ''}">${t(r.light ? 'مضوية' : 'مطفية')}</b></div>`}
-      ${r.heat == null ? '' : `<div><small>${t('حرارة المحرك')}</small><b class="${r.heat >= HOT ? 'red' : ''}"><bdi>${Math.round(r.heat)}°C</bdi></b></div>`}
-      ${bat ? `<div><small>${t('البطارية')}</small><b class="${bat.tone}"><bdi>${r.volts.toFixed(1)} V</bdi></b><small>${bat.text}</small></div>` : ''}
-    </div>
+    <h2 class="pill">${t('هلّق بالسيارة')}</h2>
+    <div class="alert red" id="hot" hidden><b>${t('المحرك حامي كتير!')}</b><p>${t('طفّي المحرك، وما تفتح غطا الرادياتور وهو حامي.')}</p></div>
+    <div class="facts">${[['heat', 'حرارة المحرك'], ['volts', 'البطارية والشحن'], ['rpm', 'دورات المحرك'], ['light', 'لمبة المحرك']].map(([id, label]) =>
+      `<div id="${id}"><small>${t(label)}</small><b><bdi>--</bdi></b><small class="hint"></small></div>`).join('')}</div>
+    <p class="note" id="lost" hidden>${t('السيارة مش مشبوكة هلّق.')}</p>
+    <button class="big quiet" id="more">${t('كل الحساسات')}</button>
     <button class="big" id="again">${t('افحص مرة تانية')}</button>
     ${r.stored.length || r.pending.length ? `<button class="big danger" id="clear">${t('امسح الأعطال')}</button>` : ''}
     <p class="note">${t('هالفحص للمحرك والجير بس، ما بيشمل الإيرباغ والـ ABS.')}</p>`;
   el.querySelectorAll('.fault').forEach((b) => b.addEventListener('click', () => go('code', { code: b.dataset.code, frame: r.frame?.code === b.dataset.code ? r.frame : null })));
   el.querySelector('#again').onclick = () => (car.obd ? replace('check') : replace('connect', { next: 'check' }));
-  el.querySelector('#clear')?.addEventListener('click', () => clear(r));
+  el.querySelector('#clear')?.addEventListener('click', () => clear());
+  el.querySelector('#more').onclick = () => (car.obd ? go('sensors') : replace('connect', { next: 'check' }));
+
+  // The numbers keep changing while the result is open.
+  const put = (id, text, tone = '', hint = '') => {
+    const box = el.querySelector(`#${id}`);
+    box.querySelector('b').className = tone;
+    box.querySelector('bdi').textContent = text;
+    box.querySelector('.hint').textContent = hint;
+  };
+  const heat = (v) => {
+    el.querySelector('#hot').hidden = !(v >= HOT);
+    if (v == null) put('heat', '--'); else put('heat', showValue('05', v), v >= HOT ? 'red' : v < 70 ? '' : 'green', t(v >= HOT ? 'حامي كتير' : v < 70 ? 'بعدو بارد' : 'طبيعي'));
+  };
+  const rpm = (v) => { if (v == null) put('rpm', '--'); else put('rpm', String(Math.round(v)), '', v < 300 ? t('المحرك مطفي') : ''); };
+  const volts = (v, speed) => { if (v == null) put('volts', '--'); else { const s = batteryState(v, speed); put('volts', `${v.toFixed(1)} V`, s.tone, s.text); } };
+  if (r.light != null) put('light', t(r.light ? 'مضوية' : 'مطفية'), r.light ? 'red' : '');
+  if (car.obd) { heat(r.heat); rpm(r.rpm); volts(r.volts, r.rpm); }
+  let round = 0, missed = 0, speed = r.rpm;
+  r.heat = r.rpm = r.volts = null; // coming back to this screen must not show old numbers
+  const stop = keepReading(async (obd, alive) => {
+    if (obd.supported.has('0C')) {
+      const v = await obd.value('0C');
+      if (!alive()) return;
+      missed = v == null ? missed + 1 : 0;
+      if (v != null) { speed = v; rpm(v); } else if (missed >= 3) { speed = null; rpm(null); }
+    }
+    if (round++ % 4 === 0) {
+      const h = obd.supported.has('05') ? await obd.value('05') : null;
+      const v = await obd.volts();
+      if (alive()) { heat(h); volts(v, speed); }
+    }
+  }, () => { heat(null); rpm(null); volts(null); el.querySelector('#lost').hidden = false; }); // the faults stay on the screen
+
+  return stop;
 
   async function clear() {
     if (!car.obd) { replace('connect', { next: 'check', error: 'closed' }); return; }

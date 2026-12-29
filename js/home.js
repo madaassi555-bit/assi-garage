@@ -11,8 +11,7 @@ const installed = navigator.standalone || matchMedia('(display-mode: standalone)
 
 const SECTIONS = [
   { id: 'check', look: 'main', name: 'افحص السيارة', text: 'أعطال، حرارة وبطارية', photo: 'scanner', car: true },
-  { id: 'live', look: 'half', name: 'قراءات مباشرة', photo: 'gauges', car: true },
-  { id: 'search', look: 'half dark', name: 'شرح الأكواد', word: 'P0301' },
+  { id: 'search', look: 'wide dark', name: 'شرح الأكواد', word: 'P0301' },
 ];
 
 export function homeScreen(el) {

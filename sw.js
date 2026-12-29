@@ -4,7 +4,7 @@
 const CACHE = 'app';
 const FILES = ['./', 'style.css', 'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png',
   ...['app', 'car', 'check', 'code', 'codes', 'connect', 'en', 'home', 'lang', 'live', 'native', 'obd', 'serial', 'shop', 'sim', 'ui'].map((n) => `js/${n}.js`),
-  ...['name', 'car', 'batteries', 'compressor', 'cooling', 'gas', 'gauges', 'led', 'oil', 'radiator', 'scanner', 'wiper'].map((n) => `img/${n}.svg`)];
+  ...['name', 'car', 'batteries', 'compressor', 'cooling', 'gas', 'led', 'oil', 'radiator', 'scanner', 'wiper'].map((n) => `img/${n}.svg`)];
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
