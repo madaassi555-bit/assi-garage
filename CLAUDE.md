@@ -19,7 +19,7 @@ Repository `madaassi555-bit/assi-garage` · APK `AssiGarage.apk` · Android id `
 - `js/check.js` faults, `js/live.js` sensor names and the reading loop, `js/codes.js` meanings (Arabic and English side by side), `js/shop.js` services from the sign.
 - `js/parts.js` sections "كبسات" (4 pictures of different shapes, inside the app), "فلتر المكيف" (size in cm and 2 pictures) and "لمبات الضو" (code, name and picture of the front bulbs, one or at most two for each light), `js/gemini.js` questions to Gemini (free, hears speech, looks at pictures), `js/find.js` internet search with Firecrawl, `js/bulbs.js` chosen pictures of the common bulbs, `js/voice.js` microphone to WAV. The user does not want Google to open.
 - `tools/make_pictures.py` draws the pictures (`img/*.svg`). The user found photos cut from the sign ugly: never use those again.
-- `tools/make_art.py` makes logo and icons from the sign photo, which stays only on the computer. The sign writes "السييارات" by mistake, the app writes "السيارات".
+- `tools/make_art.py` makes logo and icons: the car (redrawn by hand, round wheel) with the word عاصي under it, as the user asked. The sign photo stays only on the computer. The sign writes "السييارات" by mistake, the app writes "السيارات".
 
 ## Rules
 - One check button only: the user did not want a separate "live readings" button. Live numbers are inside the check result.
