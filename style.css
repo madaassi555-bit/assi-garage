@@ -154,3 +154,8 @@ dialog::backdrop { background: rgb(0 0 0 / .7); }
 .lamp .photo { position: relative; } .lamp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .lamp b { display: block; font-size: 36px; line-height: 1.2; } .lamp small { color: var(--soft); font-size: 16px; }
 .section.wide img { height: 84px; width: auto; }
+.power > b { font-size: 38px; } .power small, .belt small { color: var(--soft); font-size: 15px; }
+.or { text-align: center; }
+.belt h2 { font-size: 18px; color: var(--ice); }
+.belt div { display: grid; gap: 4px; } .belt b { font-size: 34px; line-height: 1.2; }
+.ribs { display: block; height: 92px; max-width: 100%; justify-self: start; }

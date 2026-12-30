@@ -5,7 +5,7 @@ import { Obd, parse, readCodes, codeName } from '../js/obd.js';
 import { SimCar } from '../js/sim.js';
 import { openSerial } from '../js/serial.js';
 import { cleanCode, explain, search, tableForTests } from '../js/codes.js';
-import { around, bulbs, checked } from '../js/find.js';
+import { around, batteries, belt, belts, bulbs, checked } from '../js/find.js';
 import { wav } from '../js/voice.js';
 import { ranked } from '../js/gemini.js';
 import worker from '../server/worker.js';
@@ -102,6 +102,16 @@ is('pictures: closest first, one of each shape', ranked([{ i: 0, shows: 'set', f
   const pages = [{ url: 'https://a.example', text: 'Low beam: H7 or D2S. High: H1, fog 9006 (H71)' }, { url: 'https://b.example', text: 'low h7, high H7, fog HB4' }, { url: 'https://c.example', text: 'low H7 high H7 2003' }];
   const got = bulbs([{ page: 0, place: 'low', code: 'H7' }, { page: 0, place: 'low', code: 'D2S' }, { page: 1, place: 'low', code: 'H7' }, { page: 0, place: 'high', code: 'H1' }, { page: 1, place: 'high', code: 'H7' }, { page: 2, place: 'high', code: 'H7' }, { page: 0, place: 'fog', code: '9006' }, { page: 1, place: 'fog', code: 'HB4' }, { page: 0, place: 'side', code: 'W5W' }, { page: 2, place: 'turn', code: '2003' }, { page: 9, place: 'turn', code: 'H7' }], pages);
   is('bulbs: only written codes, two only for a real difference', Object.fromEntries(Object.entries(got).map(([k, v]) => [k, v.map((x) => x.code)])), { low: ['H7', 'D2S'], high: ['H7'], fog: ['HB4'] });
+}
+{
+  const pages = [{ url: 'https://a.example', text: 'C180: 74 Ah 680 A, size H6, 278 x 175 x 190' }, { url: 'https://b.example', text: 'battery 75Ah CCA: 680' }, { url: 'https://c.example', text: 'Group 35 640 CCA' }];
+  const none = { cca: 0, size: '', kind: 'normal', a: 0, b: 0, c: 0 };
+  is('battery: only written numbers', batteries([{ ...none, page: 0, ah: 74, cca: 680, size: 'H6', a: 278, b: 175, c: 190 }, { ...none, page: 1, ah: 75, cca: 680 }, { ...none, page: 1, ah: 90 }, { ...none, page: 2, ah: 0, cca: 640, size: '35' }], pages), [{ ah: 74, size: 'H6', cm: '27.8 × 17.5 × 19', sites: ['a.example', 'b.example'], kind: 'normal', cca: 680 }]);
+  is('battery: American size', batteries([{ ...none, page: 2, ah: 0, cca: 640, size: '35' }], pages).map((x) => [x.size, x.cca]), [['35', 640]]);
+  is('belt codes', ['6PK1230', '06 PK 2378', '7DPK1500', 'K060484', '13x1000', '9091602679'].map((x) => belt(x)?.name ?? null), ['6PK1230', '6PK2378', '7DPK1500', '6PK1229', '13x1000', null]);
+  const b = [{ url: 'https://a.example', text: 'alternator 6 PK 1230, AC 4PK855' }, { url: 'https://b.example', text: '6PK1226' }];
+  is('belts: written ones, by what they turn', belts([{ page: 0, code: '6PK1230', drives: ['alternator', 'pump'], engine: '1.8' }, { page: 1, code: '6PK1226', drives: [], engine: '' }, { page: 0, code: '4PK855', drives: ['ac'], engine: '1.8' }, { page: 1, code: '7PK999', drives: ['ac'], engine: '' }], b).map((x) => [x.drives, x.options.map((o) => o.name + ' ' + o.sites.length)]), [[['alternator', 'pump'], ['6PK1230 2']], [['ac'], ['4PK855 1']]]);
+  is('belts: one belt for all', belts([{ page: 0, code: '6PK1230', drives: ['alternator', 'ac'] }, { page: 1, code: '6PK1226', drives: [] }, { page: 0, code: '4PK855', drives: ['ac'] }], b).length, 1);
 }
 // The server that keeps the keys (server/worker.js), with a pretend internet behind it.
 {

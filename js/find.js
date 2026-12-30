@@ -1,6 +1,6 @@
-// Searching the internet with Firecrawl, through our server: pictures of a part, the size of a cabin filter, or the front bulbs.
+// Searching the internet with Firecrawl, through our server: pictures of a part, the size of a cabin filter, the front bulbs, the battery, or the engine belts.
 import { BULBS } from './bulbs.js';
-import { bulbsIn, choose, json, SERVER, sizesIn } from './gemini.js';
+import { batteriesIn, beltsIn, bulbsIn, choose, json, SERVER, sizesIn } from './gemini.js';
 
 const search = async (body, signal, wait = 60000) => (await json('/search', body, signal, wait)).data ?? {};
 export const site = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
@@ -133,4 +133,99 @@ export async function bulbPictures(code, signal) {
     localStorage.setItem('assi.bulbs', JSON.stringify({ ...kept, [code]: list }));
   }
   return list;
+}
+
+// Pages for a question. more: { limit: 10 } for a quick look, { limit: 5, pages: true } reads them whole. A slow site is no error.
+async function look(query, more, what, signal) {
+  try {
+    const { web = [] } = await search({ query, sources: ['web'], ...more }, signal, 30000);
+    return web.map((x) => ({ url: x.url ?? '', text: around(words(x), 30000, what) })).filter((x) => /\d/.test(x.text));
+  } catch (e) { if (e.code === 'busy') return []; throw e; }
+}
+const QUICK = { limit: 10 }, WHOLE = { limit: 5, pages: true };
+// The best answer, and a second one only when several sites give it too, or when `other` says it is a real difference.
+const bestTwo = (list, other = () => false) => {
+  list.sort((x, y) => y.sites.length - x.sites.length);
+  const [best, ...rest] = list, second = rest.find((x) => other(x, best) || (x.sites.length > 1 && x.sites.length * 2 >= best.sites.length));
+  return best ? (second ? [best, second] : [best]) : [];
+};
+const most = (list) => list.sort((a, b) => list.filter((x) => x === b).length - list.filter((x) => x === a).length)[0];
+const note = (list, x) => { if (x && !list.includes(x)) list.push(x); };
+
+// Batteries: every number must be written in the page. Returns at most two: { ah, cca, size, kind, cm, sites }.
+export function batteries(found, pages) {
+  const groups = [];
+  for (const x of found) {
+    const text = pages[x.page]?.text;
+    if (!text) continue;
+    const has = (n, unit) => new RegExp(`(^|[^\\d.,])${n}\\s*[-–]?\\s*\\(?(${unit})(?![a-z])`, 'i').test(text);
+    const ah = x.ah >= 30 && x.ah <= 130 && has(x.ah, 'Ah|A\\.h|amp[- ]?hours?|A/h') ? x.ah : 0;
+    const cca = x.cca >= 200 && x.cca <= 1200 && (has(x.cca, 'A|CCA|EN|amps?|cold') || new RegExp(`(CCA|EN|cranking amps)\\W{0,12}${x.cca}(?!\\d)`, 'i').test(text)) ? x.cca : 0;
+    const size = /^[A-Z0-9/ -]{2,12}$/i.test(x.size) && text.toLowerCase().includes(x.size.toLowerCase()) ? x.size.toUpperCase() : '';
+    if (!ah && !(cca && size)) continue;
+    const mm = [x.a, x.b, x.c], cm = mm.every((n) => n >= 100 && n <= 400 && new RegExp(`(^|\\D)${n}(?!\\d)`).test(text)) ? mm.map((n) => n / 10).join(' × ') : '';
+    let g = groups.find((y) => (ah && y.ah ? Math.abs(y.ah - ah) <= 2 : !ah && !y.ah && y.size === size));
+    if (!g) groups.push(g = { ah, size: '', cm: '', kinds: [], all: [], sites: [] });
+    g.kinds.push(x.kind);
+    if (cca) g.all.push(cca);
+    g.size ||= size;
+    g.cm ||= cm;
+    note(g.sites, site(pages[x.page].url));
+  }
+  const known = groups.some((x) => x.ah) ? groups.filter((x) => x.ah) : groups;
+  known.sort((x, y) => y.sites.length - x.sites.length);
+  const real = known.filter((x, i) => !i || !x.ah || Math.abs(x.ah - known[0].ah) > 6); // 74 and 77 Ah are the same battery for the mechanic
+  return bestTwo(real).map(({ all, kinds, ...x }) => ({ ...x, kind: most(kinds), cca: most(all) ?? 0 }));
+}
+export async function carBattery(car, signal) {
+  const work = async (more) => {
+    const pages = await look(`${car} car battery size Ah CCA`, more, /\d\s*Ah\b|CCA/gi, signal);
+    return pages.length ? batteries(await batteriesIn(car, pages, signal), pages) : [];
+  };
+  const quick = await work(QUICK);
+  return quick.length ? quick : work(WHOLE);
+}
+
+// "6PK1230" or the American "K060484" (6 ribs, 48.4 inches): { ribs, mm, both }, both = ribs on the two sides. Old smooth belts "13x1000" have ribs 0.
+export function belt(code) {
+  const c = code.toUpperCase().replace(/[\s-]/g, '');
+  let m = c.match(/^0?(\d{1,2})(D?)P[KJ]X?(\d{3,4})$/);
+  if (m) return { ribs: +m[1], mm: +m[3], both: !!m[2], name: `${+m[1]}${m[2]}PK${+m[3]}` };
+  m = c.match(/^K(\d\d)(\d{4})$/);
+  if (m) return { ribs: +m[1], mm: Math.round(m[2] * 2.54), both: false, name: `${+m[1]}PK${Math.round(m[2] * 2.54)}` };
+  m = c.match(/^(?:AVX)?(\d{1,2})(?:AV|X|×)(\d{3,4})$/);
+  return m ? { ribs: 0, mm: +m[2], both: false, name: `${+m[1]}x${+m[2]}` } : null;
+}
+// Belts really written in their page, each with what it turns: [{ drives, options: [{ name, ribs, mm, both, engines, sites }] }]
+export function belts(found, pages) {
+  const all = [];
+  for (const { page, code, drives, engine } of found) {
+    const from = pages[page], b = belt(String(code ?? ''));
+    if (!from || !b || b.ribs > 14 || b.mm < 400 || b.mm > 3500 || !from.text.toUpperCase().replace(/[\s-]/g, '').includes(String(code).toUpperCase().replace(/[\s-]/g, ''))) continue;
+    let g = all.find((x) => x.ribs === b.ribs && x.both === b.both && Math.abs(x.mm - b.mm) <= 12); // makers round the length a little differently
+    if (!g) all.push(g = { ...b, drives: [], engines: [], sites: [] });
+    for (const x of drives ?? []) note(g.drives, x);
+    note(g.engines, String(engine ?? '').trim().slice(0, 24));
+    note(g.sites, site(from.url));
+  }
+  const ORDER = ['alternator', 'ac', 'steering', 'pump', 'fan'], places = {};
+  for (const b of all) (places[ORDER.find((x) => b.drives.includes(x)) ?? 'engine'] ??= []).push(b);
+  if (places.engine && places.alternator) { places.alternator.push(...places.engine); delete places.engine; } // nothing said: the main belt
+  // One belt that already turns the compressor leaves no place for a second one that fewer sites give.
+  const main = bestTwo(places.alternator ?? [])[0];
+  for (const x of ORDER.slice(1)) if (main?.drives.includes(x) && places[x]?.every((b) => b.sites.length < main.sites.length)) delete places[x];
+  return ['engine', ...ORDER].filter((x) => places[x]).map((x) => {
+    const options = bestTwo(places[x], (a, b) => a.engines[0] && b.engines[0] && !a.engines.some((e) => b.engines.includes(e)));
+    return { drives: ORDER.filter((d) => options.some((o) => o.drives.includes(d))), options };
+  });
+}
+export async function engineBelts(car, signal) {
+  // The compressor often has a belt of its own that the general pages leave out, so it is searched apart, at the same time.
+  const work = async (more, ...queries) => {
+    const pages = (await Promise.all(queries.map((q) => look(`${car} ${q}`, more, /\d\s*D?PK\s*\d|\bK0\d{5}/g, signal)))).flat();
+    return pages.length ? belts(await beltsIn(car, pages, signal), pages) : [];
+  };
+  const main = 'V-ribbed serpentine belt size 6PK alternator AC compressor power steering';
+  const quick = await work(QUICK, main, 'air conditioning compressor drive belt size 4PK 5PK');
+  return quick.length ? quick : work(WHOLE, main);
 }

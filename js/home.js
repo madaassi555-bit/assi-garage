@@ -13,7 +13,9 @@ const SECTIONS = [
   { id: 'check', look: 'main', name: 'افحص السيارة', text: 'أعطال، حرارة وبطارية', photo: 'scanner', car: true },
   { id: 'clips', look: 'half', name: 'كبسات', photo: 'clips' },
   { id: 'filter', look: 'half', name: 'فلتر المكيف', photo: 'filter' },
-  { id: 'lamps', look: 'wide', name: 'لمبات الضو', photo: 'lamps' },
+  { id: 'lamps', look: 'half', name: 'لمبات الضو', photo: 'lamps' },
+  { id: 'battery', look: 'half', name: 'البطارية', photo: 'batteries' },
+  { id: 'belts', look: 'wide', name: 'قشاطات الموتور', photo: 'belts' },
   { id: 'search', look: 'wide dark', name: 'شرح الأكواد', word: 'P0301' },
 ];
 

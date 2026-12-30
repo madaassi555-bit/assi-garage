@@ -157,6 +157,28 @@ step('bulbs answer', lambda: page.run('''const real = fetch;
   await new Promise(r => setTimeout(r, 4000)); globalThis.fetch = real; return [document.querySelector('#answer').innerText, document.querySelectorAll('.lamp img').length];'''), lambda v: 'H7' in v[0] and 'D2S' in v[0] and v[1] == 2)
 shot('14-bulbs')
 page.run("appBack();")
+step('battery answer', lambda: page.run('''const real = fetch;
+  const say = (x) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(x) }] } }] }));
+  globalThis.fetch = async (u, o) => { const b = o?.body ?? '';
+    if (u.includes('/image')) return real('/icons/icon-192.png');
+    if (u.includes('/search')) return new Response(JSON.stringify({ data: b.includes('images') ? { images: [1, 2, 3, 4, 5].map(n => ({ title: 'clip ' + n, imageUrl: 'https://madaassi555-bit.github.io/assi-garage/icons/icon-192.png?' + n, url: 'https://example.com/a' })) } : { web: [{ url: 'https://example.com/b', description: 'W203 battery 74 Ah 680 A H6' }] } }));
+    if (b.includes('starter battery fits')) return say({ batteries: [{ page: 0, ah: 74, cca: 680, size: 'H6', kind: 'normal', a: 0, b: 0, c: 0 }] });
+    return say(b.includes('fir-tree') ? { pictures: [4, 0, 1, 2, 3].map(i => ({ i, shows: 'one', fits: 'car', shape: 'shape ' + i })) } : b.includes('sizes') ? { sizes: [{ page: 0, a: 200, b: 100, c: 30, number: 'TEST 1' }] } : { understood: true, car: 'Mercedes C240 2003', body: 'W203', part_ar: 'كبسة', part_en: 'door clip', missing: 'none' }); };
+  document.querySelector('[data-id=battery]').click(); document.querySelector('input').value = 'x'; document.querySelector('#go').click();
+  await new Promise(r => setTimeout(r, 4000)); globalThis.fetch = real; return [document.querySelector('#answer').innerText, document.querySelectorAll('.photos-found img').length];'''), lambda v: '74 Ah' in v[0] and '680 A' in v[0] and v[1] == 2)
+shot('15-battery')
+page.run("appBack();")
+step('belts answer', lambda: page.run('''const real = fetch;
+  const say = (x) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(x) }] } }] }));
+  globalThis.fetch = async (u, o) => { const b = o?.body ?? '';
+    if (u.includes('/image')) return real('/icons/icon-192.png');
+    if (u.includes('/search')) return new Response(JSON.stringify({ data: b.includes('images') ? { images: [1, 2, 3, 4, 5].map(n => ({ title: 'clip ' + n, imageUrl: 'https://madaassi555-bit.github.io/assi-garage/icons/icon-192.png?' + n, url: 'https://example.com/a' })) } : { web: [{ url: 'https://example.com/b', description: 'W203 serpentine belt 6PK1230' }] } }));
+    if (b.includes('ribbed drive belts')) return say({ belts: [{ page: 0, code: '6PK1230', drives: ['alternator', 'ac'], engine: '1.8' }] });
+    return say(b.includes('fir-tree') ? { pictures: [4, 0, 1, 2, 3].map(i => ({ i, shows: 'one', fits: 'car', shape: 'shape ' + i })) } : b.includes('sizes') ? { sizes: [{ page: 0, a: 200, b: 100, c: 30, number: 'TEST 1' }] } : { understood: true, car: 'Mercedes C240 2003', body: 'W203', part_ar: 'كبسة', part_en: 'door clip', missing: 'none' }); };
+  document.querySelector('[data-id=belts]').click(); document.querySelector('input').value = 'x'; document.querySelector('#go').click();
+  await new Promise(r => setTimeout(r, 4000)); globalThis.fetch = real; return [document.querySelector('#answer').innerText, document.querySelectorAll('.ribs text').length];'''), lambda v: '6PK1230' in v[0] and '123' in v[0] and v[1] == 6)
+shot('16-belts')
+page.run("appBack();")
 step('shop', lambda: click('#shop', 'تعبئة غاز'))
 shot('8-shop')
 page.run("appBack();")

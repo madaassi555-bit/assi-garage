@@ -258,5 +258,19 @@ def lamps():
     save('lamps', 240, 140, defs, b)
 
 
-for draw in (clips, lamps, cabin, scanner, compressor, gas, batteries, led, oil, wiper, radiator, cooling):
+def belts():
+    defs = DARK + grad('steel', (0, '#f4f8fb'), (.5, '#a9bac8'), (1, '#6d8192'))
+    edge = f'stroke="{INK}" stroke-width="3" stroke-linejoin="round"'
+    b = ''
+    loop = 'M62 22L186 14A30 30 0 0 1 204 68L150 112A26 26 0 0 1 118 114L38 100A40 40 0 0 1 62 22z'
+    b += line(loop, INK, 17) + line(loop, '#2b3747', 11) + line(loop, '#6d8192', 1.6, 'transform="translate(0 0)"')
+    for x, y, r in ((56, 62, 36), (190, 42, 24), (134, 96, 16)):
+        b += circle(x, y, r, 'url(#steel)', edge) + circle(x, y, r * .62, 'url(#dark)', edge) + circle(x, y, r * .2, 'url(#steel)')
+        for k in range(5):
+            px, py = at(r * .42, k * 72 - 90, x, y)
+            b += circle(px, py, r * .08, '#a9bac8')
+    save('belts', 240, 134, defs, b)
+
+
+for draw in (clips, lamps, belts, cabin, scanner, compressor, gas, batteries, led, oil, wiper, radiator, cooling):
     draw()
