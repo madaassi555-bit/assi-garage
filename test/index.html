@@ -7,7 +7,7 @@ import { openSerial } from '../js/serial.js';
 import { cleanCode, explain, search, tableForTests } from '../js/codes.js';
 import { around, batteries, belt, belts, bulbs, checked } from '../js/find.js';
 import { wav } from '../js/voice.js';
-import { ranked } from '../js/gemini.js';
+import { ranked, kindOf } from '../js/gemini.js';
 import worker from '../server/worker.js';
 const lines = []; let bad = 0;
 const is = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) bad++; lines.push(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : ` got ${JSON.stringify(got)} want ${JSON.stringify(want)}`}`); };
@@ -97,7 +97,13 @@ is('search', [search('مكيف').length > 3, search('catalytic')[0].code, search
   is('sound file', [heard.duration, Math.abs(heard.getChannelData(0)[8000] - tone[8000]) < .01], [1, true]);
   is('silence', await fails(async () => wav(new Float32Array(16000))), 'silent');
 }
-is('pictures: closest first, one of each shape', ranked([{ i: 0, shows: 'set', fits: 'car', shape: 'mix' }, { i: 1, shows: 'one', fits: 'make', shape: 'black pin' }, { i: 2, shows: 'one', fits: 'car', shape: 'White cone' }, { i: 3, shows: 'one', fits: 'car', shape: 'white cone' }, { i: 4, shows: 'other', fits: 'car', shape: 'door' }, { i: 5, shows: 'one', fits: 'no', shape: 'x' }, { i: 9, shows: 'one', fits: 'car', shape: 'y' }], 6), [2, 1, 0]);
+is('pictures: closest first, one of each shape', ranked([{ i: 0, shows: 'set', fits: 'car', shape: 'mix' }, { i: 1, shows: 'one', fits: 'make', shape: 'black pin' }, { i: 2, shows: 'one', fits: 'car', shape: 'White cone' }, { i: 3, shows: 'one', fits: 'car', shape: 'white cone' }, { i: 4, shows: 'other', fits: 'car', shape: 'door' }, { i: 5, shows: 'one', fits: 'no', shape: 'x' }, { i: 9, shows: 'one', fits: 'car', shape: 'y' }], 6).map((x) => x.i), [2, 1, 0]);
+is('pictures: one of each kind', ranked([{ i: 0, shows: 'one', fits: 'car', shape: 'a', type: 'tree' }, { i: 1, shows: 'one', fits: 'car', shape: 'b', type: 'tree' }, { i: 2, shows: 'one', fits: 'car', shape: 'a', type: 'none' }, { i: 3, shows: 'one', fits: 'car', shape: 'c', type: 'none' }], 4).map((x) => x.i), [0, 2, 3]);
+{
+  const c = (more) => kindOf({ one: true, metal: false, top: 'round', plates: 1, seal: false, middle: 'plain', body: 'other', ...more });
+  is('clip drawings', [c({ body: 'fins' }), c({ body: 'cage', plates: 2, seal: true }), c({ body: 'cage', plates: 2 }), c({ middle: 'cross', body: 'tube' }), c({ metal: true, top: 'sheet' }), c({ top: 'bar', body: 'fins' }), c({ top: 'tray', body: 'fins' }), c({ one: false, body: 'fins' }), c({})], ['tree', 'door', 'twohead', 'rivet', 'unut', 'none', 'none', 'none', 'none']);
+}
+is('pictures: clips for all cars come last', ranked([{ i: 0, shows: 'one', fits: 'no', shape: 'a', type: 'push' }, { i: 1, shows: 'set', fits: 'make', shape: 'b', type: 'none' }, { i: 2, shows: 'one', fits: 'no', shape: 'c', type: 'none' }], 3).map((x) => x.i), [1, 0]);
 {
   const pages = [{ url: 'https://a.example', text: 'Low beam: H7 or D2S. High: H1, fog 9006 (H71)' }, { url: 'https://b.example', text: 'low h7, high H7, fog HB4' }, { url: 'https://c.example', text: 'low H7 high H7 2003' }];
   const got = bulbs([{ page: 0, place: 'low', code: 'H7' }, { page: 0, place: 'low', code: 'D2S' }, { page: 1, place: 'low', code: 'H7' }, { page: 0, place: 'high', code: 'H1' }, { page: 1, place: 'high', code: 'H7' }, { page: 2, place: 'high', code: 'H7' }, { page: 0, place: 'fog', code: '9006' }, { page: 1, place: 'fog', code: 'HB4' }, { page: 0, place: 'side', code: 'W5W' }, { page: 2, place: 'turn', code: '2003' }, { page: 9, place: 'turn', code: 'H7' }], pages);

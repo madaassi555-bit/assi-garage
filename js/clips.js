@@ -1,0 +1,20 @@
+// The kinds of clips we have a 3D drawing of (img/clips, made by tools/make_clips.py) and their names. `kindOf` in js/gemini.js chooses one of them.
+export const CLIPS = {
+  tree: 'كبسة شجرة',
+  tree2: 'كبسة شجرة براسين',
+  rivet: 'كبسة ببرغي بنصّها',
+  push: 'كبسة بمسمار بنصّها',
+  door: 'كبسة براسين مع جلدة',
+  twohead: 'كبسة براسين',
+  mushroom: 'كبسة فطر',
+  arrow: 'كبسة سهم',
+  quarter: 'كبسة بتبرم وبتقفل',
+  molding: 'كبسة موليور الجنب',
+  grommet: 'جلدة برغي مربّعة',
+  metal: 'كبسة حديد',
+  unut: 'صامولة كليبس حديد',
+  starnut: 'رونديل حديد مسنّنة',
+  pipe: 'كبسة نبريش أو قسطل',
+  wire: 'كبسة شريط كهربا',
+  rod: 'كبسة سيخ قفل الباب',
+};

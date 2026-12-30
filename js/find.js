@@ -27,7 +27,7 @@ async function small(url, signal) {
 
 // Pictures of the part, best first, each another shape: [{ image, page, title }]. Every 10 searched cost 2 of the 1000 free credits a month.
 // queries: what to search, 10 pictures each.
-export async function pictures(car, part, signal, queries = [`${car} ${part}`], same = false) {
+export async function pictures(car, part, signal, queries = [`${car} ${part}`], more = {}) {
   const found = await Promise.all(queries.map((query) => search({ query, sources: ['images'], limit: 10 }, signal)));
   const images = found.flatMap((x) => x.images ?? []);
   const seen = new Set();
@@ -39,7 +39,9 @@ export async function pictures(car, part, signal, queries = [`${car} ${part}`], 
   await Promise.all(list.map(async (x) => { x.small = await small(x.image, late.signal); }));
   clearTimeout(timer);
   const seenByModel = list.filter((x) => x.small), good = seenByModel.length >= 4 ? seenByModel : list;
-  return good.length ? (await choose(car, part, good, signal, same)).map((i) => good[i]) : [];
+  if (!good.length) return [];
+  const written = (x, n) => (n >= 3 && n <= 120 && new RegExp(`(^|[^\\d.])${n}(?![\\d]|\\.\\d)`).test(good[x.i].title) ? n : 0);
+  return (await choose(car, part, good, signal, more)).map((x) => ({ ...good[x.i], type: x.type, sure: x.fits !== 'no', hole: written(x, x.hole), head: written(x, x.head), length: written(x, x.length) }));
 }
 
 const words = (x) => (typeof x === 'string' ? (/^https?:\S+$/.test(x) ? '' : x) : x && typeof x === 'object' ? Object.values(x).map(words).join('\n') : '');
@@ -127,7 +129,7 @@ export async function bulbPictures(code, signal) {
   let kept = {};
   try { kept = JSON.parse(localStorage.getItem('assi.bulbs')) ?? {}; } catch (e) { /* start again */ }
   if (kept[code]) return kept[code];
-  const list = (await pictures('any car, this bulb is the same for all', `${code} car light bulb`, signal, [`${code} ${xenon(code) ? 'xenon' : 'halogen'} car bulb 12V`], true)).slice(0, 3).map((x) => x.image);
+  const list = (await pictures('any car, this bulb is the same for all', `${code} car light bulb`, signal, [`${code} ${xenon(code) ? 'xenon' : 'halogen'} car bulb 12V`], { same: true })).slice(0, 3).map((x) => x.image);
   if (list.length) {
     try { kept = JSON.parse(localStorage.getItem('assi.bulbs')) ?? {}; } catch (e) { /* start again */ }
     localStorage.setItem('assi.bulbs', JSON.stringify({ ...kept, [code]: list }));

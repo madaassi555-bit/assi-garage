@@ -131,9 +131,9 @@ step('clip picture', lambda: page.run('''const real = fetch;
   globalThis.fetch = async (u, o) => { const b = o?.body ?? '';
     if (u.includes('/image')) return real('/icons/icon-192.png');
     if (u.includes('/search')) return new Response(JSON.stringify({ data: b.includes('images') ? { images: [1, 2, 3, 4, 5].map(n => ({ title: 'clip ' + n, imageUrl: 'https://madaassi555-bit.github.io/assi-garage/icons/icon-192.png?' + n, url: 'https://example.com/a' })) } : { web: [{ url: 'https://example.com/b', description: 'W203 cabin filter 200 x 100 x 30 mm' }] } }));
-    return say(b.includes('fir-tree') ? { pictures: [4, 0, 1, 2, 3].map(i => ({ i, shows: 'one', fits: 'car', shape: 'shape ' + i })) } : b.includes('sizes') ? { sizes: [{ page: 0, a: 200, b: 100, c: 30, number: 'TEST 1' }] } : { understood: true, car: 'Mercedes C240 2003', body: 'W203', part_ar: 'كبسة', part_en: 'door clip', missing: 'none' }); };
+    return say(b.includes('part by part') ? { pictures: ['fins', 'cage', 'other', 'other', 'other'].map((body, i) => ({ i, one: true, metal: false, top: 'round', plates: 2, seal: false, middle: 'plain', body })) } : b.includes('fir-tree') ? { pictures: [4, 0, 1, 2, 3].map(i => ({ i, shows: 'one', fits: 'car', shape: 'shape ' + i, hole: 0, head: 0, length: 0 })) } : b.includes('sizes') ? { sizes: [{ page: 0, a: 200, b: 100, c: 30, number: 'TEST 1' }] } : { understood: true, car: 'Mercedes C240 2003', body: 'W203', part_ar: 'كبسة', part_en: 'door clip', missing: 'none' }); };
   document.querySelector('[data-id=clips]').click(); document.querySelector('input').value = 'x'; document.querySelector('#go').click();
-  await new Promise(r => setTimeout(r, 4000)); globalThis.fetch = real; return [...document.querySelectorAll('.photos-found img')].map(i => i.naturalWidth);'''), lambda v: v == [192] * 4)
+  await new Promise(r => setTimeout(r, 6000)); globalThis.fetch = real; document.querySelector('.drawn').click(); return [[...document.querySelectorAll('.drawing')].map(i => i.naturalWidth > 300), [...document.querySelectorAll('img.real')].map(i => i.naturalWidth), getComputedStyle(document.querySelector('.drawn.large img.real')).display];'''), lambda v: v == [[True, True], [192] * 4, 'block'])
 shot('13-picture')
 page.run("appBack();")
 step('filter answer', lambda: page.run('''const real = fetch;

@@ -159,3 +159,7 @@ dialog::backdrop { background: rgb(0 0 0 / .7); }
 .belt h2 { font-size: 18px; color: var(--ice); }
 .belt div { display: grid; gap: 4px; } .belt b { font-size: 34px; line-height: 1.2; }
 .ribs { display: block; height: 92px; max-width: 100%; justify-self: start; }
+.photos-found .drawing { height: 170px; padding: 8px; background: none; }
+.photos-found .name { text-align: center; display: grid; gap: 2px; padding-bottom: 12px; } .photos-found .name b { font-size: 17px; } .photos-found .press { color: var(--ice); }
+.photos-found .drawn:not(.large) .real, .photos-found .drawn.large .press { display: none; }
+.photos-found .drawn.large .drawing { height: 130px; min-height: 0; }

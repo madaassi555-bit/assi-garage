@@ -1,5 +1,6 @@
-// "Clips": say or type the car and the place, get 4 real pictures of different shapes. "A/C filter": say or type the car, get its size in cm and 2 pictures. "Bulbs": the code, name and picture of every front bulb. "Battery": its Ah and amps. "Belts": the size of every engine belt, with a drawing of its ribs.
+// "Clips": say or type the car and the place, get 4 different shapes: a 3D drawing of the kind, and its real picture after a press. "A/C filter": say or type the car, get its size in cm and 2 pictures. "Bulbs": the code, name and picture of every front bulb. "Battery": its Ah and amps. "Belts": the size of every engine belt, with a drawing of its ribs.
 import { t } from './lang.js';
+import { CLIPS } from './clips.js';
 import { understand } from './gemini.js';
 import { bulbPictures, carBattery, engineBelts, filterSizes, frontBulbs, otherCode, pictures, site, xenon } from './find.js';
 import { record } from './voice.js';
@@ -101,7 +102,7 @@ const partScreen = (id) => (el, args) => {
         place.innerHTML = `<p class="thinking"><i></i>${t(text)}</p>`;
         try { const show = await work(); if (!signal.aborted) show(); } catch (e) { if (!signal.aborted) wrong(e, place); }
       };
-      if (id === 'clips') { await part_of(box, 'عم نفتّش عالصور…', async () => { const list = await pictures(car, part, signal, [`${car} ${part}`, `${car.split(' ')[0]} plastic trim clip retainer`]); return () => photos(box, list, 4); }); return; }
+      if (id === 'clips') { await part_of(box, 'عم نفتّش عالصور…', async () => { const list = await pictures(car, part, signal, [`${car} ${part}`, `${car.split(' ')[0]} ${part} plastic retainer`], { clips: true }); return () => photos(box, list, 4); }); return; }
       if (id === 'lamps') { await part_of(box, 'عم نفتّش عاللمبات…', async () => { const found = await frontBulbs(car, signal); return () => lamps(box, found, signal); }); return; }
       if (id === 'belts') { await part_of(box, 'عم نفتّش عالقشاطات…', async () => { const found = await engineBelts(car, signal); return () => beltCards(box, found); }); return; }
       box.innerHTML = '<div></div><div></div>';
@@ -112,16 +113,19 @@ const partScreen = (id) => (el, args) => {
     } catch (e) { if (!signal.aborted) wrong(e); }
   }
 
-  // Up to `count` pictures. One that does not open is replaced by the next. A press makes it big.
+  // Up to `count` pictures. A clip we have a drawing of shows the drawing first. One that does not open is replaced by the next. A press makes it big.
   function photos(box, list, count) {
     const spare = list.slice(count);
     box.innerHTML = `<h2 class="pill">${t({ clips: 'أشكال الكبسة', filter: 'شكل الفلتر', battery: 'شكل البطارية' }[id])}</h2><div class="photos-found"></div>
-      <p class="note">${id === 'clips' && list.length > 1 ? `${t('الأولى هي الأقرب لطلبك.')} ` : ''}${t('قارنها مع القديمة قبل ما تشتري. اكبس عالصورة لتكبر.')}</p>`;
+      <p class="note">${id === 'clips' ? `${list.length > 1 ? `${t('الأولى هي الأقرب لطلبك.')} ` : ''}${t('الرسمة بتفرجي نوع الكبسة. اللون والقياس ممكن يختلفوا، فاكبس عليها وشوف صورتها الحقيقية قبل ما تشتري.')}` : t('قارنها مع القديمة قبل ما تشتري. اكبس عالصورة لتكبر.')}</p>`;
     const grid = box.querySelector('.photos-found');
     const none = () => { box.innerHTML = `<div class="alert amber"><b>${t('ما لقينا صور منيحة.')}</b>${id === 'clips' ? `<p>${t('جرّب قول محل الكبسة أوضح، متل: كبسات فرش الباب.')}</p>` : ''}</div>`; };
     const fill = (button, x) => {
-      button.innerHTML = `<img alt="${esc(x.title)}" referrerpolicy="no-referrer"><span><bdi>${esc(x.title)}</bdi><small><bdi>${esc(site(x.page))}</bdi></small></span>`;
-      const img = button.querySelector('img');
+      const drawn = CLIPS[x.type], sizes = [['للخرم', x.hole], ['الراس', x.head], ['الطول', x.length]].filter(([, n]) => n).map(([name, n]) => `${t(name)} <bdi>${n}</bdi> ${t('ملم')}`).join(' · ');
+      button.className = drawn ? 'drawn' : '';
+      button.innerHTML = `${drawn ? `<img class="drawing" src="img/clips/${x.type}.webp" alt=""><span class="name"><b>${t(drawn)}</b>${sizes ? `<small>${sizes}</small>` : ''}${x.sure ? '' : `<small class="amber">${t('مش أكيد لسيارتك')}</small>`}<small class="press">${t('اكبس للصورة الحقيقية')}</small></span>` : ''}
+        <img class="real" alt="${esc(x.title)}" referrerpolicy="no-referrer"><span class="real"><bdi>${esc(x.title)}</bdi><small><bdi>${esc(site(x.page))}</bdi></small></span>`;
+      const img = button.querySelector('img.real');
       img.onerror = () => { const next = spare.shift(); if (next) fill(button, next); else { button.remove(); if (!grid.children.length) none(); } };
       img.src = x.image;
     };

@@ -3,7 +3,8 @@
 // Every new website file must be added to FILES.
 const CACHE = 'app';
 const FILES = ['./', 'style.css', 'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png',
-  ...['app', 'bulbs', 'car', 'check', 'code', 'codes', 'connect', 'en', 'find', 'gemini', 'home', 'lang', 'live', 'native', 'obd', 'parts', 'serial', 'shop', 'sim', 'ui', 'voice'].map((n) => `js/${n}.js`),
+  ...['app', 'bulbs', 'car', 'check', 'clips', 'code', 'codes', 'connect', 'en', 'find', 'gemini', 'home', 'lang', 'live', 'native', 'obd', 'parts', 'serial', 'shop', 'sim', 'ui', 'voice'].map((n) => `js/${n}.js`),
+  ...['tree', 'tree2', 'rivet', 'push', 'door', 'twohead', 'mushroom', 'arrow', 'quarter', 'molding', 'grommet', 'metal', 'unut', 'starnut', 'pipe', 'wire', 'rod'].map((n) => `img/clips/${n}.webp`),
   ...['name', 'car', 'batteries', 'belts', 'clips', 'compressor', 'cooling', 'filter', 'gas', 'lamps', 'led', 'oil', 'radiator', 'scanner', 'wiper'].map((n) => `img/${n}.svg`)];
 self.addEventListener('install', (e) => {
   self.skipWaiting();
